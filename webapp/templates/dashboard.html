@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>داشبورد فروشگاه</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+(function(){
+  var saved = localStorage.getItem('dc_theme');
+  var tg = window.Telegram && window.Telegram.WebApp;
+  var scheme = tg && tg.colorScheme;
+  var theme = saved || scheme || 'dark';
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<style>
+  :root{
+    --bg: #FAF9F6;
+    --panel: #FFFFFF;
+    --panel-2: #F5F3EE;
+    --line: #E8E2D3;
+    --text: #2B2B2B;
+    --muted: #7A7A7A;
+    --accent: #B8963E;
+    --accent-soft: #B8963E1f;
+    --good: #3FAE74;
+    --good-soft: #3FAE741a;
+    --bad: #D15B56;
+    --bad-soft: #D15B561a;
+    --warn: #D9A441;
+    --warn-soft: #D9A4411a;
+    --on-accent: #241A00;
+  }
+  [data-theme="dark"]{
+    --bg: #0D0D0D;
+    --panel: #161616;
+    --panel-2: #1C1C1C;
+    --line: #2A2A2A;
+    --text: #EDEDED;
+    --muted: #A0A0A0;
+    --accent: #D4AF37;
+    --accent-soft: #D4AF3726;
+    --good: #4CC38A;
+    --good-soft: #4CC38A26;
+    --bad: #F2726C;
+    --bad-soft: #F2726C26;
+    --warn: #E2B54B;
+    --warn-soft: #E2B54B26;
+    --on-accent: #241A00;
+  }
+  @font-face{
+    font-family: "Vazirmatn";
+    src: url("/static/fonts/Vazirmatn-Regular.ttf") format("truetype");
+    font-weight: 100 900;
+    font-display: swap;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body {
+    font-family: "Vazirmatn", Tahoma, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 68px 16px 50px;
+    min-height: 100vh;
+  }
+  .wrap{ max-width: 480px; margin: 0 auto; }
+
+  /* ---------- Header / logo mark ---------- */
+  .header{ display:flex; align-items:center; gap:12px; margin-bottom: 4px; }
+  .logo{
+    width: 42px; height: 42px; border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent), #8b5cf6);
+    display:flex; align-items:center; justify-content:center;
+    font-weight: 800; font-size: 15px; color: #fff;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 0 rgba(91,141,239,0.5);
+    animation: logo-pulse 3.2s ease-in-out infinite;
+  }
+  @keyframes logo-pulse{
+    0%,100%{ box-shadow: 0 0 0 0 rgba(91,141,239,0.35); }
+    50%{ box-shadow: 0 0 0 8px rgba(91,141,239,0); }
+  }
+  .header-text h1{
+    font-size: 18px; font-weight: 800; margin: 0 0 2px; color: var(--text);
+  }
+  .header-text .sub{ font-size: 12px; color: var(--muted); }
+
+  .divider{ height:1px; background: var(--line); margin: 18px 0 22px; }
+
+  /* ---------- Stat cards ---------- */
+  @keyframes cardFadeIn{ from{ opacity:0; transform:translateY(10px); } to{ opacity:1; transform:translateY(0); } }
+  .card{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px 16px;
+    margin-bottom: 12px;
+    display:flex; align-items:center; justify-content:space-between;
+    border-inline-start: 3px solid var(--accent);
+    animation: cardFadeIn .5s ease both;
+    transition: box-shadow .25s ease, transform .15s ease;
+  }
+  .card:hover{ box-shadow: 0 4px 18px var(--accent-soft); transform: translateY(-1px); }
+  .card:nth-of-type(1){ animation-delay: .05s; }
+  .card:nth-of-type(2){ animation-delay: .12s; }
+  .card:nth-of-type(3){ animation-delay: .19s; }
+  .card.ok{ border-inline-start-color: var(--good); }
+  .card.bad{ border-inline-start-color: var(--bad); }
+  .card .title{ font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .card .value{ font-size: 15px; font-weight: 700; color: var(--text); }
+  .card .icon{
+    width: 38px; height: 38px; border-radius: 10px;
+    background: var(--accent-soft); color: var(--accent);
+    display:flex; align-items:center; justify-content:center; font-size: 18px;
+    flex-shrink: 0; margin-inline-start: 12px;
+  }
+  .card.ok .icon{ background: var(--good-soft); color: var(--good); }
+  .card.bad .icon{ background: var(--bad-soft); color: var(--bad); }
+
+  /* ---------- Section titles ---------- */
+  .section-title{
+    font-size: 14px; font-weight: 700; color: var(--text);
+    margin: 26px 0 10px;
+  }
+
+  /* ---------- Charts ---------- */
+  .chart-card{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .chart-card .chart-title{ font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+  .chart-box{ position: relative; height: 180px; }
+  .chart-empty{ font-size: 12.5px; color: var(--muted); text-align:center; padding: 20px 0; }
+
+  /* ---------- Bulk add ---------- */
+  .add-toggle{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    display:flex; align-items:center; justify-content:space-between;
+    cursor: pointer; user-select: none;
+  }
+  .add-toggle .title{ font-size: 14px; font-weight: 700; color: var(--text); display:flex; align-items:center; gap:8px; }
+  .add-toggle .chev{ font-size: 13px; color: var(--muted); transition: transform .2s ease; }
+  .add-toggle.open .chev{ transform: rotate(180deg); }
+
+  .add-panel{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    margin: -6px 0 14px;
+    padding: 14px;
+    display: none;
+  }
+  .add-panel.open{ display: block; }
+
+  .bulk-table{ width: 100%; border-collapse: separate; border-spacing: 0 8px; }
+  .bulk-table th{ font-size: 11px; color: var(--muted); font-weight: 700; text-align: right; padding: 0 6px 2px; }
+  .bulk-table td{ padding: 0 4px; }
+  .bulk-row input[type="text"], .bulk-row input[type="number"]{
+    width: 100%;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 9px 10px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .bulk-row input:focus{ border-color: var(--accent); }
+  .bulk-row .col-price{ width: 38%; }
+  .bulk-row .col-remove{ width: 30px; }
+  .row-remove-btn{ background:none; border:none; color: var(--bad); font-size:16px; cursor:pointer; line-height:1; padding:4px; }
+
+  .add-panel-actions{ display:flex; gap:8px; margin-top: 10px; flex-wrap: wrap; }
+  .btn{
+    flex: 1; min-width: 120px; border: none; border-radius: 10px;
+    padding: 11px 14px; font-family: inherit; font-size: 13px; font-weight: 700;
+    cursor: pointer; color: var(--on-accent); transition: filter .2s ease, transform .1s ease;
+  }
+  .btn:active{ transform: scale(0.98); }
+  .btn-add-row{ background: var(--panel-2); color: var(--text); border: 1px solid var(--line); }
+  .btn-submit{ background: var(--accent); }
+  .btn:hover{ filter: brightness(1.08); }
+  .btn:disabled{ opacity: .5; cursor: not-allowed; filter: none; }
+
+  .bulk-msg{ margin-top: 10px; font-size: 12.5px; padding: 9px 12px; border-radius: 10px; display:none; }
+  .bulk-msg.ok{ display:block; color: var(--good); background: var(--good-soft); border: 1px solid #34d39944; }
+  .bulk-msg.err{ display:block; color: var(--bad); background: var(--bad-soft); border: 1px solid #f8717144; }
+  .dc-toast{ position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--panel); color:var(--text); border:1px solid var(--line); border-inline-start:3px solid var(--accent); padding:12px 18px; border-radius:12px; font-size:13px; box-shadow:0 8px 24px rgba(0,0,0,.3); z-index:3000; opacity:0; pointer-events:none; transition:opacity .3s ease, transform .3s ease; max-width:90vw; text-align:center; }
+  .dc-toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .dc-toast.ok{ border-inline-start-color:var(--good); }
+  .dc-toast.err{ border-inline-start-color:var(--bad); }
+
+  /* ---------- Invoice / product rows ---------- */
+  .row-card{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .row-card .info .num{ font-size: 13.5px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .row-card .info .meta{ font-size: 12px; color: var(--muted); line-height: 1.8; }
+  .row-card .icon{ font-size: 18px; opacity: .8; margin-inline-start: 10px; flex-shrink: 0; }
+
+  .status{ font-size: 11px; padding: 3px 10px; border-radius: 20px; margin-inline-start: 6px; font-weight: 700; display:inline-block; }
+  .status-final{ color: var(--good); background: var(--good-soft); }
+  .status-draft{ color: var(--warn); background: var(--warn-soft); }
+  .status-cancelled{ color: var(--bad); background: var(--bad-soft); }
+
+  .empty{ color: var(--muted); font-size: 13px; text-align:center; padding: 18px 0; }
+
+  .footer-note{ text-align:center; color: var(--muted); font-size: 11.5px; margin-top: 30px; }
+  .hamburger-btn{ position:fixed; top:14px; right:14px; background:var(--panel); border:1px solid var(--line); color:var(--text); font-size:18px; width:44px; height:44px; border-radius:12px; cursor:pointer; z-index:2000; box-shadow:0 4px 14px rgba(0,0,0,.35); transition:transform .15s ease; }
+  .hamburger-btn:active, .theme-toggle-btn:active{ transform: scale(0.92); }
+  .theme-toggle-btn{ position:fixed; top:14px; left:14px; background:var(--panel); border:1px solid var(--line); color:var(--accent); font-size:18px; width:44px; height:44px; border-radius:12px; cursor:pointer; z-index:2000; box-shadow:0 4px 14px rgba(0,0,0,.35); }
+  .nav-overlay{ position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:1998; opacity:0; pointer-events:none; transition:opacity .28s ease; }
+  .nav-overlay.open{ opacity:1; pointer-events:auto; }
+  .nav-drawer{ position:fixed; top:0; right:0; height:100vh; width:min(260px,78vw); background:var(--panel); border-inline-start:1px solid var(--line); z-index:1999; transform:translateX(100%); transition:transform .28s ease; padding:70px 18px 20px; box-shadow:-8px 0 24px rgba(0,0,0,.4); display:flex; flex-direction:column; gap:6px; }
+  .nav-drawer.open{ transform:translateX(0); }
+  .nav-drawer a{ color:var(--text); text-decoration:none; font-size:14px; padding:12px 14px; border-radius:10px; }
+  .nav-drawer a:hover{ background:var(--panel-2); }
+  .nav-drawer a{ transition: transform .12s ease; }
+  .nav-drawer a:active{ transform: scale(0.97); }
+
+  .brand-footer{ text-align:center; margin-top:14px; font-size:11px; color:var(--muted); }
+  .brand-footer .dc{
+    font-weight:800;
+    background: linear-gradient(90deg, #8a6a1f, #E5C158, #FFF6DA, #D4AF37, #8a6a1f);
+    background-size: 300% auto;
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+    animation: dc-shine 6s linear infinite;
+  }
+  @keyframes dc-shine{
+    0%{ background-position: 0% 50%; }
+    100%{ background-position: 300% 50%; }
+  }
+</style>
+
+
+</head>
+<body>
+  <button class="hamburger-btn" onclick="toggleNavMenu()">☰</button>
+  <button class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()">☀️</button>
+  <div class="nav-overlay" id="navOverlay" onclick="toggleNavMenu()"></div>
+  <div class="nav-drawer" id="navDrawer">
+    <a href="/dashboard">🏠 داشبورد</a>
+    <a href="/products">📦 محصولات و انبار</a>
+    <a href="/invoice">🧾 فاکتور جدید</a>
+    <a href="/invoices">📋 فاکتورها</a>
+    <a href="/customers">👥 مشتریان</a>
+    <a href="/ig">📸 اینستاگرام</a>
+    <a href="/reports">📊 گزارش‌ها</a>
+    <a href="/settings">⚙️ تنظیمات</a>
+  </div>
+  <div class="wrap">
+
+    <div class="header">
+      <div class="logo">RP</div>
+      <div class="header-text">
+        <h1>داشبورد مدیریت فروشگاه</h1>
+        <div class="sub">نمای زنده سیستم</div>
+      </div>
+    </div>
+    <div class="divider"></div>
+
+    <div class="card">
+      <div>
+        <div class="title">درآمد کل سیستم</div>
+        <div class="value"><span class="counter" data-value="{{ revenue }}">0</span> تومان</div>
+      </div>
+      <div class="icon">💰</div>
+    </div>
+
+    <div class="card">
+      <div>
+        <div class="title">تعداد مشتریان</div>
+        <div class="value"><span class="counter" data-value="{{ customers }}">0</span> نفر ثبت شده در سیستم</div>
+      </div>
+      <div class="icon">👥</div>
+    </div>
+
+    <div class="card {{ 'ok' if not low_stock else 'bad' }}">
+      <div>
+        <div class="title">هشدارهای انبار</div>
+        <div class="value">
+          {% if low_stock %}
+            <span class="counter" data-value="{{ low_stock|length }}">0</span> کالا کم‌موجود شده
+          {% else %}
+            وضعیت انبار کاملاً نرمال است
+          {% endif %}
+        </div>
+      </div>
+      <div class="icon">{{ '⚠️' if low_stock else '✅' }}</div>
+    </div>
+
+    <!-- ---------- Charts ---------- -->
+    <div class="section-title">نمودارها</div>
+
+    <div class="chart-card">
+      <div class="chart-title">وضعیت ۵ فاکتور اخیر</div>
+      {% if recent_invoices %}
+        <div class="chart-box"><canvas id="invoiceStatusChart"></canvas></div>
+      {% else %}
+        <div class="chart-empty">📭 هنوز فاکتوری ثبت نشده.</div>
+      {% endif %}
+    </div>
+
+    {% if low_stock %}
+    <div class="chart-card">
+      <div class="chart-title">موجودی فعلی در برابر حد مجاز</div>
+      <div class="chart-box"><canvas id="lowStockChart"></canvas></div>
+    </div>
+    {% endif %}
+
+    <!-- ---------- Bulk add ---------- -->
+    <div class="add-toggle" id="addToggle" onclick="toggleAddPanel()">
+      <div class="title">🧾 افزودن محصولات (دسته‌جمعی)</div>
+      <div class="chev">▾</div>
+    </div>
+
+    <div class="add-panel" id="addPanel">
+      <table class="bulk-table">
+        <thead>
+          <tr>
+            <th>نام محصول</th>
+            <th>قیمت (تومان)</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="bulkTbody"></tbody>
+      </table>
+
+      <div class="add-panel-actions">
+        <button type="button" class="btn btn-add-row" onclick="addBulkRow()">➕ ردیف جدید</button>
+        <button type="button" class="btn btn-submit" id="bulkSubmitBtn" onclick="submitBulkProducts()">✅ تایید و ثبت در دیتابیس</button>
+      </div>
+
+      <div class="bulk-msg" id="bulkMsg"></div>
+    </div>
+
+    {% if low_stock %}
+    <div class="section-title">کالاهای کم‌موجود:</div>
+    {% for p in low_stock %}
+      <div class="row-card">
+        <div class="info">
+          <div class="num">{{ p.name }}</div>
+          <div class="meta">موجودی: {{ p.stock_qty }} / حد مجاز {{ p.low_stock_threshold }}</div>
+        </div>
+        <div class="icon">📦</div>
+      </div>
+    {% endfor %}
+    {% endif %}
+
+    <div class="section-title">۵ فاکتور اخیر:</div>
+    {% if recent_invoices %}
+      {% for inv in recent_invoices %}
+        <div class="row-card">
+          <div class="info">
+            <div class="num">{{ inv.invoice_number }}</div>
+            <div class="meta">
+              {{ "{:,.0f}".format(inv.total_amount) }} تومان | مشتری: {{ inv.customer.full_name }}<br>
+              <span class="status status-{{ inv.status.value }}">
+                {% if inv.status.value == 'final' %}نهایی
+                {% elif inv.status.value == 'draft' %}پیش‌نویس
+                {% else %}لغو شده{% endif %}
+              </span>
+            </div>
+          </div>
+          <div class="icon">🧾</div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty">هنوز فاکتوری ثبت نشده.</div>
+    {% endif %}
+
+    <div class="footer-note">پنل گرافیکی متصل به دیتابیس ربات</div>
+    <div class="brand-footer">قدرت گرفته از <span class="dc">DC</span></div>
+
+  </div>
+
+<script>
+  function toggleAddPanel(){
+    const panel = document.getElementById('addPanel');
+    const toggle = document.getElementById('addToggle');
+    const isOpen = panel.classList.toggle('open');
+    toggle.classList.toggle('open', isOpen);
+    if (isOpen && document.getElementById('bulkTbody').children.length === 0){
+      for (let i = 0; i < 4; i++) addBulkRow();
+    }
+  }
+
+  function addBulkRow(){
+    const tbody = document.getElementById('bulkTbody');
+    const tr = document.createElement('tr');
+    tr.className = 'bulk-row';
+    tr.innerHTML = `
+      <td><input type="text" class="row-name" placeholder="مثلاً: تیشرت مشکی" /></td>
+      <td class="col-price"><input type="number" class="row-price" placeholder="0" min="0" step="1000" /></td>
+      <td class="col-remove"><button type="button" class="row-remove-btn" onclick="this.closest('tr').remove()">✕</button></td>
+    `;
+    tbody.appendChild(tr);
+  }
+
+  async function submitBulkProducts(){
+    const msg = document.getElementById('bulkMsg');
+    const btn = document.getElementById('bulkSubmitBtn');
+    msg.className = 'bulk-msg';
+    msg.textContent = '';
+
+    const rows = document.querySelectorAll('#bulkTbody .bulk-row');
+    const products = [];
+    for (const row of rows){
+      const name = row.querySelector('.row-name').value.trim();
+      const priceVal = row.querySelector('.row-price').value;
+      if (!name && !priceVal) continue;
+      if (!name || priceVal === ''){
+        msg.className = 'bulk-msg err';
+        msg.textContent = 'همه‌ی ردیف‌های پر باید هم اسم و هم قیمت داشته باشن.';
+        showToast(msg.textContent, 'err'); haptic('error');
+        return;
+      }
+      products.push({ name: name, unit_price: priceVal });
+    }
+
+    if (products.length === 0){
+      msg.className = 'bulk-msg err';
+      msg.textContent = 'حداقل یک محصول با اسم و قیمت وارد کن.';
+      showToast(msg.textContent, 'err'); haptic('error');
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'در حال ثبت...';
+
+    try {
+      const res = await fetch('/api/products/bulk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: products })
+      });
+      const data = await res.json();
+
+      if (res.ok && data.ok){
+        msg.className = 'bulk-msg ok';
+        msg.textContent = `✅ ${data.added} محصول با موفقیت ثبت شد.` + (data.errors && data.errors.length ? ' (' + data.errors.join(' | ') + ')' : '');
+        showToast(msg.textContent, 'ok'); haptic('success');
+        document.getElementById('bulkTbody').innerHTML = '';
+        addBulkRow();
+      } else {
+        msg.className = 'bulk-msg err';
+        msg.textContent = '❌ ' + (data.error || 'خطایی در ثبت رخ داد.');
+        showToast(msg.textContent, 'err'); haptic('error');
+      }
+    } catch (e){
+      msg.className = 'bulk-msg err';
+      msg.textContent = '❌ ارتباط با سرور برقرار نشد.';
+      showToast(msg.textContent, 'err'); haptic('error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '✅ تایید و ثبت در دیتابیس';
+    }
+  }
+
+  // ---------- Charts ----------
+  {% if recent_invoices %}
+  {% set ns = namespace(final=0, draft=0, cancelled=0) %}
+  {% for inv in recent_invoices %}
+    {% if inv.status.value == 'final' %}{% set ns.final = ns.final + 1 %}
+    {% elif inv.status.value == 'draft' %}{% set ns.draft = ns.draft + 1 %}
+    {% else %}{% set ns.cancelled = ns.cancelled + 1 %}
+    {% endif %}
+  {% endfor %}
+  new Chart(document.getElementById('invoiceStatusChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['نهایی', 'پیش‌نویس', 'لغو شده'],
+      datasets: [{
+        data: [{{ ns.final }}, {{ ns.draft }}, {{ ns.cancelled }}],
+        backgroundColor: ['#34d399', '#fbbf24', '#f87171'],
+        borderColor: '#12151e',
+        borderWidth: 3
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { color: '#8b93a7', font: { family: 'Vazirmatn' }, padding: 14 } } }
+    }
+  });
+  {% endif %}
+
+  {% if low_stock %}
+  new Chart(document.getElementById('lowStockChart'), {
+    type: 'bar',
+    data: {
+      labels: [{% for p in low_stock %}{{ p.name|tojson }}{{ "," if not loop.last }}{% endfor %}],
+      datasets: [
+        {
+          label: 'موجودی',
+          data: [{% for p in low_stock %}{{ p.stock_qty }}{{ "," if not loop.last }}{% endfor %}],
+          backgroundColor: '#f87171'
+        },
+        {
+          label: 'حد مجاز',
+          data: [{% for p in low_stock %}{{ p.low_stock_threshold }}{{ "," if not loop.last }}{% endfor %}],
+          backgroundColor: '#5b8def'
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: { ticks: { color: '#8b93a7', font: { family: 'Vazirmatn', size: 11 } }, grid: { color: '#232838' } },
+        y: { ticks: { color: '#8b93a7' }, grid: { color: '#232838' }, beginAtZero: true }
+      },
+      plugins: { legend: { position: 'bottom', labels: { color: '#8b93a7', font: { family: 'Vazirmatn' }, padding: 14 } } }
+    }
+  });
+  {% endif %}
+
+  function showToast(text, type){
+    var el = document.getElementById('dcToast');
+    if(!el){
+      el = document.createElement('div');
+      el.id = 'dcToast';
+      document.body.appendChild(el);
+    }
+    el.textContent = text;
+    el.className = 'dc-toast show' + (type ? ' ' + type : '');
+    clearTimeout(el._t);
+    el._t = setTimeout(function(){ el.classList.remove('show'); }, 3000);
+  }
+  function haptic(style){
+    try{
+      var tg = window.Telegram && window.Telegram.WebApp;
+      if(tg && tg.HapticFeedback){
+        if(style === 'success' || style === 'error' || style === 'warning'){
+          tg.HapticFeedback.notificationOccurred(style);
+        } else {
+          tg.HapticFeedback.impactOccurred(style || 'light');
+        }
+      }
+    }catch(e){}
+  }
+  function toggleNavMenu(){
+    haptic('light');
+    document.getElementById('navDrawer').classList.toggle('open');
+    document.getElementById('navOverlay').classList.toggle('open');
+  }
+
+  function animateCounters(){
+  document.querySelectorAll('.counter').forEach(function(el){
+    var target = parseFloat(el.getAttribute('data-value')) || 0;
+    var duration = 900;
+    var start = null;
+    function step(ts){
+      if(!start) start = ts;
+      var progress = Math.min((ts - start) / duration, 1);
+      var eased = 1 - Math.pow(1 - progress, 3);
+      el.textContent = Math.floor(eased * target).toLocaleString('en-US');
+      if(progress < 1){ requestAnimationFrame(step); }
+      else{ el.textContent = target.toLocaleString('en-US'); }
+    }
+    requestAnimationFrame(step);
+  });
+}
+document.addEventListener('DOMContentLoaded', animateCounters);
+
+function toggleTheme(){
+    haptic('light');
+    var current = document.documentElement.getAttribute('data-theme') || 'dark';
+    var next = current === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('dc_theme', next);
+    var btn = document.getElementById('themeToggleBtn');
+    if (btn) btn.textContent = next === 'dark' ? '☀️' : '🌙';
+  }
+  (function(){
+    var t = document.documentElement.getAttribute('data-theme') || 'dark';
+    var btn = document.getElementById('themeToggleBtn');
+    if (btn) btn.textContent = t === 'dark' ? '☀️' : '🌙';
+  })();
+</script>
+</body>
+</html>
+
+

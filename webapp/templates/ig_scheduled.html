@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>پست‌های زمان‌بندی‌شده</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+(function(){
+  var saved = localStorage.getItem('dc_theme');
+  var tg = window.Telegram && window.Telegram.WebApp;
+  var scheme = tg && tg.colorScheme;
+  var theme = saved || scheme || 'dark';
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<style>
+  :root{ --bg:#FAF9F6; --panel:#FFFFFF; --panel-2:#F5F3EE; --line:#E8E2D3; --text:#2B2B2B; --muted:#7A7A7A; --accent:#B8963E; --bad:#D15B56; }
+  [data-theme="dark"]{ --bg:#0D0D0D; --panel:#161616; --panel-2:#1C1C1C; --line:#2A2A2A; --text:#EDEDED; --muted:#A0A0A0; --accent:#D4AF37; --bad:#F2726C; }
+  @font-face{ font-family:"Vazirmatn"; src:url("/static/fonts/Vazirmatn-Regular.ttf") format("truetype"); font-weight:100 900; font-display:swap; }
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{ font-family:"Vazirmatn",Tahoma,Arial,sans-serif; background:var(--bg); color:var(--text); margin:0; padding:66px 16px 50px; min-height:100vh; }
+  .wrap{ max-width:480px; margin:0 auto; }
+  .header{ display:flex; align-items:center; gap:12px; margin-bottom:4px; }
+  .logo{ width:42px; height:42px; border-radius:12px; background:linear-gradient(135deg,var(--accent),#8b5cf6); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:15px; color:#fff; flex-shrink:0; }
+  .header-text h1{ font-size:17px; font-weight:800; margin:0 0 2px; }
+  .header-text .sub{ font-size:12px; color:var(--muted); }
+  .back-link{ margin-inline-start:auto; color:#9ca3af; text-decoration:none; font-size:12.5px; border:1px solid #262633; padding:7px 12px; border-radius:10px; white-space:nowrap; }
+  .divider{ height:1px; background:var(--line); margin:18px 0 22px; }
+  @keyframes panelFadeIn{ from{ opacity:0; transform:translateY(10px); } to{ opacity:1; transform:translateY(0); } }
+  .post-card{ background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; display:flex; gap:12px; animation: panelFadeIn .4s ease both; transition: box-shadow .25s ease; }
+  .post-card:hover{ box-shadow: 0 4px 16px var(--accent-soft); }
+  .post-card img{ width:64px; height:64px; border-radius:10px; object-fit:cover; flex-shrink:0; background:var(--panel-2); }
+  .noimg{ width:64px; height:64px; border-radius:10px; background:var(--panel-2); display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0; }
+  .post-body{ flex:1; min-width:0; }
+  .post-caption{ font-size:13px; color:var(--text); line-height:1.7; margin-bottom:6px; }
+  .post-meta{ font-size:11.5px; color:var(--muted); display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .del-btn{ background:none; border:1px solid var(--bad); color:var(--bad); font-size:11.5px; border-radius:8px; padding:6px 12px; cursor:pointer; margin-top:8px; font-family:inherit; }
+  .del-btn:disabled{ opacity:.5; cursor:not-allowed; }
+  .empty, .loading{ color:var(--muted); font-size:13px; text-align:center; padding:30px 0; }
+  .dc-toast{ position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--panel); color:var(--text); border:1px solid var(--line); border-inline-start:3px solid var(--accent); padding:12px 18px; border-radius:12px; font-size:13px; box-shadow:0 8px 24px rgba(0,0,0,.3); z-index:3000; opacity:0; pointer-events:none; transition:opacity .3s ease, transform .3s ease; max-width:90vw; text-align:center; }
+  .dc-toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .dc-toast.ok{ border-inline-start-color:var(--good); }
+  .dc-toast.err{ border-inline-start-color:var(--bad); }
+  .theme-toggle-btn{ position:fixed; top:14px; left:14px; background:var(--panel); border:1px solid var(--line); color:var(--accent); font-size:18px; width:44px; height:44px; border-radius:12px; cursor:pointer; z-index:2000; box-shadow:0 4px 14px rgba(0,0,0,.35); }
+  .brand-footer{ text-align:center; margin-top:16px; font-size:11px; color:var(--muted); }
+  .brand-footer .dc{
+    font-weight:800;
+    background: linear-gradient(90deg, #8a6a1f, #E5C158, #FFF6DA, #D4AF37, #8a6a1f);
+    background-size: 300% auto;
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+    animation: dc-shine 6s linear infinite;
+  }
+  @keyframes dc-shine{
+    0%{ background-position: 0% 50%; }
+    100%{ background-position: 300% 50%; }
+  }
+</style>
+
+
+</head>
+<body>
+  <button class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()">☀️</button>
+  <div class="wrap">
+    <div class="header">
+      <div class="logo">IG</div>
+      <div class="header-text">
+        <h1>پست‌های زمان‌بندی‌شده</h1>
+        <div class="sub">هنوز منتشر نشدن — قابل لغو</div>
+      </div>
+      <a href="/ig" class="back-link" onclick="haptic('light')">↩ اینستاگرام</a>
+    </div>
+    <div class="divider"></div>
+    <div id="list" class="loading">در حال بارگذاری...</div>
+    <div class="brand-footer">قدرت گرفته از <span class="dc">DC</span></div>
+  </div>
+
+<script>
+function showToast(text, type){
+  var el = document.getElementById('dcToast');
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'dcToast';
+    document.body.appendChild(el);
+  }
+  el.textContent = text;
+  el.className = 'dc-toast show' + (type ? ' ' + type : '');
+  clearTimeout(el._t);
+  el._t = setTimeout(function(){ el.classList.remove('show'); }, 3000);
+}
+function haptic(style){
+  try{
+    var tg = window.Telegram && window.Telegram.WebApp;
+    if(tg && tg.HapticFeedback){
+      if(style === 'success' || style === 'error' || style === 'warning'){
+        tg.HapticFeedback.notificationOccurred(style);
+      } else {
+        tg.HapticFeedback.impactOccurred(style || 'light');
+      }
+    }
+  }catch(e){}
+}
+function toggleTheme(){
+  haptic('light');
+  var current = document.documentElement.getAttribute('data-theme') || 'dark';
+  var next = current === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dc_theme', next);
+  var btn = document.getElementById('themeToggleBtn');
+  if (btn) btn.textContent = next === 'dark' ? '☀️' : '🌙';
+}
+(function(){
+  var t = document.documentElement.getAttribute('data-theme') || 'dark';
+  var btn = document.getElementById('themeToggleBtn');
+  if (btn) btn.textContent = t === 'dark' ? '☀️' : '🌙';
+})();
+
+function fmtDate(iso){
+  try{
+    const d = new Date(iso);
+    return new Intl.DateTimeFormat('fa-IR', { timeZone:'Asia/Tehran', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' }).format(d);
+  }catch(e){ return iso; }
+}
+
+async function load(){
+  const list = document.getElementById('list');
+  try{
+    const res = await fetch('/api/ig/scheduled');
+    const data = await res.json();
+    if(!data.ok || !data.entries.length){
+      list.className = 'empty';
+      list.textContent = '📭 در حال حاضر پست زمان‌بندی‌شده‌ای نیست.';
+      return;
+    }
+    list.className = '';
+    list.innerHTML = '';
+    data.entries.forEach(e => {
+      const card = document.createElement('div');
+      card.className = 'post-card';
+
+      if(e.image_urls.length){
+        const img = document.createElement('img');
+        img.src = e.image_urls[0];
+        card.appendChild(img);
+      } else {
+        const noimg = document.createElement('div');
+        noimg.className = 'noimg';
+        noimg.textContent = '🎬';
+        card.appendChild(noimg);
+      }
+
+      const body = document.createElement('div');
+      body.className = 'post-body';
+      const captionSafe = (e.caption_preview || '').replace(/</g, '&lt;');
+      body.innerHTML = `
+        <div class="post-caption">${captionSafe}...</div>
+        <div class="post-meta">
+          <span>🕒 ${fmtDate(e.timestamp)}</span>
+          <span>${e.image_count} عکس</span>
+        </div>
+      `;
+
+      const btn = document.createElement('button');
+      btn.className = 'del-btn';
+      btn.textContent = '❌ پاک کردن این پست';
+      btn.onclick = () => removePost(e.buffer_post_id, btn, card);
+      body.appendChild(btn);
+
+      card.appendChild(body);
+      list.appendChild(card);
+    });
+  }catch(err){
+    list.className = 'empty';
+    list.textContent = '⚠️ خطا در دریافت اطلاعات.';
+  }
+}
+
+async function removePost(id, btn, card){
+  if(!confirm('این پست از زمان‌بندی پاک بشه؟')) return;
+  btn.disabled = true;
+  btn.textContent = 'در حال پاک کردن...';
+  try{
+    const res = await fetch(`/api/ig/scheduled/${id}`, { method: 'DELETE' });
+    const data = await res.json();
+    if(data.ok){
+      showToast('🗑️ پست از زمان‌بندی حذف شد.', 'ok'); haptic('success');
+      card.remove();
+    } else {
+      showToast('❌ ' + (data.error || 'خطا در حذف پست'), 'err'); haptic('error');
+      btn.disabled = false;
+      btn.textContent = '❌ پاک کردن این پست';
+    }
+  }catch(err){
+    showToast('❌ ارتباط با سرور برقرار نشد.', 'err'); haptic('error');
+    btn.disabled = false;
+    btn.textContent = '❌ پاک کردن این پست';
+  }
+}
+load();
+</script>
+</body>
+</html>
+

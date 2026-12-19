@@ -1,0 +1,19 @@
+# نسخه‌ی python-telegram-bot روی نسخه‌ی بخش فروشگاه (21.6) یکی شده؛
+# پروژه‌ی اینستاگرام قبلاً 21.4 پین شده بود که با API این نسخه سازگاره.
+python-telegram-bot[job-queue]==21.6
+
+# بخش فروشگاه/فاکتور/CRM
+SQLAlchemy==2.0.35
+Flask==3.0.3
+Pillow==10.4.0
+reportlab==4.2.5
+arabic-reshaper==3.0.0
+python-bidi==0.4.2
+matplotlib==3.9.2
+
+# بخش ربات اینستاگرام
+requests==2.32.3
+python-dotenv==1.0.1
+imageio-ffmpeg==0.5.1
+
+

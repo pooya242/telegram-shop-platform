@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>پروفایل فروشگاه</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+(function(){
+  var saved = localStorage.getItem('dc_theme');
+  var tg = window.Telegram && window.Telegram.WebApp;
+  var scheme = tg && tg.colorScheme;
+  var theme = saved || scheme || 'dark';
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<style>
+  :root{ --bg:#FAF9F6; --panel:#FFFFFF; --panel-2:#F5F3EE; --line:#E8E2D3; --text:#2B2B2B; --muted:#7A7A7A; --accent:#B8963E; --on-accent:#241A00; --good:#3FAE74; --good-soft:#3FAE741a; --bad:#D15B56; --bad-soft:#D15B561a; }
+  [data-theme="dark"]{ --bg:#0D0D0D; --panel:#161616; --panel-2:#1C1C1C; --line:#2A2A2A; --text:#EDEDED; --muted:#A0A0A0; --accent:#D4AF37; --good:#4CC38A; --good-soft:#4CC38A26; --bad:#F2726C; --bad-soft:#F2726C26; }
+  @font-face{ font-family:"Vazirmatn"; src:url("/static/fonts/Vazirmatn-Regular.ttf") format("truetype"); font-weight:100 900; font-display:swap; }
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{ font-family:"Vazirmatn",Tahoma,Arial,sans-serif; background:var(--bg); color:var(--text); margin:0; padding:66px 16px 50px; min-height:100vh; }
+  .wrap{ max-width:480px; margin:0 auto; }
+  .header{ display:flex; align-items:center; gap:12px; margin-bottom:4px; }
+  .logo{ width:42px; height:42px; border-radius:12px; background:linear-gradient(135deg,var(--accent),#8b5cf6); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:15px; color:#fff; flex-shrink:0; }
+  .header-text h1{ font-size:17px; font-weight:800; margin:0 0 2px; }
+  .header-text .sub{ font-size:12px; color:var(--muted); }
+  .back-link{ margin-inline-start:auto; color:#9ca3af; text-decoration:none; font-size:12.5px; border:1px solid #262633; padding:7px 12px; border-radius:10px; white-space:nowrap; }
+  .divider{ height:1px; background:var(--line); margin:18px 0 22px; }
+  .form-box{ background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px; }
+  textarea{ width:100%; min-height:130px; background:var(--panel-2); border:1px solid var(--line); border-radius:10px; padding:12px; color:var(--text); font-family:inherit; font-size:13px; outline:none; resize:vertical; transition:border-color .2s; }
+  textarea:focus{ border-color:var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .btn{ border:none; border-radius:10px; padding:11px 14px; font-family:inherit; font-size:13px; font-weight:700; cursor:pointer; color:var(--on-accent); background:var(--accent); margin-top:10px; transition: filter .2s ease, transform .12s ease; }
+  .btn:active{ transform: scale(0.97); }
+  .btn:disabled{ opacity:.5; cursor:not-allowed; }
+  .msg{ margin-top:10px; font-size:12.5px; padding:9px 12px; border-radius:10px; display:none; }
+  .msg.ok{ display:block; color:var(--good); background:var(--good-soft); border:1px solid #34d39944; }
+  .msg.err{ display:block; color:var(--bad); background:var(--bad-soft); border:1px solid #f8717144; }
+  .hint{ font-size:11.5px; color:var(--muted); margin-top:10px; line-height:1.9; }
+  .loading{ color:var(--muted); font-size:13px; }
+  .dc-toast{ position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--panel); color:var(--text); border:1px solid var(--line); border-inline-start:3px solid var(--accent); padding:12px 18px; border-radius:12px; font-size:13px; box-shadow:0 8px 24px rgba(0,0,0,.3); z-index:3000; opacity:0; pointer-events:none; transition:opacity .3s ease, transform .3s ease; max-width:90vw; text-align:center; }
+  .dc-toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .dc-toast.ok{ border-inline-start-color:var(--good); }
+  .dc-toast.err{ border-inline-start-color:var(--bad); }
+  .theme-toggle-btn{ position:fixed; top:14px; left:14px; background:var(--panel); border:1px solid var(--line); color:var(--accent); font-size:18px; width:44px; height:44px; border-radius:12px; cursor:pointer; z-index:2000; box-shadow:0 4px 14px rgba(0,0,0,.35); }
+  .brand-footer{ text-align:center; margin-top:16px; font-size:11px; color:var(--muted); }
+  .brand-footer .dc{
+    font-weight:800;
+    background: linear-gradient(90deg, #8a6a1f, #E5C158, #FFF6DA, #D4AF37, #8a6a1f);
+    background-size: 300% auto;
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+    animation: dc-shine 6s linear infinite;
+  }
+  @keyframes dc-shine{
+    0%{ background-position: 0% 50%; }
+    100%{ background-position: 300% 50%; }
+  }
+</style>
+
+
+</head>
+<body>
+  <button class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()">☀️</button>
+  <div class="wrap">
+    <div class="header">
+      <div class="logo">IG</div>
+      <div class="header-text">
+        <h1>پروفایل ثابت فروشگاه</h1>
+        <div class="sub">لحن و مشخصاتی که AI هر بار رعایت می‌کنه</div>
+      </div>
+      <a href="/ig" class="back-link" onclick="haptic('light')">↩ اینستاگرام</a>
+    </div>
+    <div class="divider"></div>
+
+    <div class="form-box">
+      <div id="loading" class="loading">در حال بارگذاری...</div>
+      <textarea id="profileText" style="display:none" placeholder="مثلاً: کیف و کفش چرم دست‌دوز، لحن گرم و صمیمی، همیشه رو کیفیت جنس تاکید کن"></textarea>
+      <button class="btn" id="saveBtn" style="display:none" onclick="saveProfile()">ذخیره</button>
+      <div class="msg" id="msg"></div>
+      <div class="hint">این متن تو همه‌ی کپشن‌های جدیدی که تو ربات ساخته می‌شن اعمال می‌شه، بدون این‌که هر بار لازم باشه دوباره توضیح بدی.</div>
+    </div>
+    <div class="brand-footer">قدرت گرفته از <span class="dc">DC</span></div>
+  </div>
+
+<script>
+function showToast(text, type){
+  var el = document.getElementById('dcToast');
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'dcToast';
+    document.body.appendChild(el);
+  }
+  el.textContent = text;
+  el.className = 'dc-toast show' + (type ? ' ' + type : '');
+  clearTimeout(el._t);
+  el._t = setTimeout(function(){ el.classList.remove('show'); }, 3000);
+}
+function haptic(style){
+  try{
+    var tg = window.Telegram && window.Telegram.WebApp;
+    if(tg && tg.HapticFeedback){
+      if(style === 'success' || style === 'error' || style === 'warning'){
+        tg.HapticFeedback.notificationOccurred(style);
+      } else {
+        tg.HapticFeedback.impactOccurred(style || 'light');
+      }
+    }
+  }catch(e){}
+}
+function toggleTheme(){
+  haptic('light');
+  var current = document.documentElement.getAttribute('data-theme') || 'dark';
+  var next = current === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dc_theme', next);
+  var btn = document.getElementById('themeToggleBtn');
+  if (btn) btn.textContent = next === 'dark' ? '☀️' : '🌙';
+}
+(function(){
+  var t = document.documentElement.getAttribute('data-theme') || 'dark';
+  var btn = document.getElementById('themeToggleBtn');
+  if (btn) btn.textContent = t === 'dark' ? '☀️' : '🌙';
+})();
+
+async function loadProfile(){
+  try{
+    const res = await fetch('/api/ig/profile');
+    const data = await res.json();
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('profileText').style.display = 'block';
+    document.getElementById('saveBtn').style.display = 'block';
+    if(data.ok && data.profile){
+      document.getElementById('profileText').value = data.profile;
+    }
+  }catch(e){
+    document.getElementById('loading').textContent = 'خطا در دریافت اطلاعات.';
+  }
+}
+
+async function saveProfile(){
+  const text = document.getElementById('profileText').value.trim();
+  const msg = document.getElementById('msg');
+  const btn = document.getElementById('saveBtn');
+  msg.className = 'msg';
+  if(!text){
+    msg.className = 'msg err';
+    msg.textContent = 'متن نمی‌تواند خالی باشد.';
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = 'در حال ذخیره...';
+  try{
+    const res = await fetch('/api/ig/profile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ profile: text }),
+    });
+    const data = await res.json();
+    if(data.ok){
+      msg.className = 'msg ok';
+      msg.textContent = '✅ ذخیره شد.';
+      showToast(msg.textContent, 'ok'); haptic('success');
+    } else {
+      msg.className = 'msg err';
+      msg.textContent = data.error || 'خطا در ذخیره.';
+      showToast('❌ ' + msg.textContent, 'err'); haptic('error');
+    }
+  }catch(e){
+    msg.className = 'msg err';
+    msg.textContent = 'خطا در ارتباط با سرور.';
+    showToast('❌ ' + msg.textContent, 'err'); haptic('error');
+  }finally{
+    btn.disabled = false;
+    btn.textContent = 'ذخیره';
+  }
+}
+loadProfile();
+</script>
+</body>
+</html>
+

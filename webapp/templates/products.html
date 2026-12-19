@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>محصولات و انبار</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+(function(){
+  var saved = localStorage.getItem('dc_theme');
+  var tg = window.Telegram && window.Telegram.WebApp;
+  var scheme = tg && tg.colorScheme;
+  var theme = saved || scheme || 'dark';
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<style>
+  :root{
+    --bg: #FAF9F6;
+    --panel: #FFFFFF;
+    --panel-2: #F5F3EE;
+    --line: #E8E2D3;
+    --text: #2B2B2B;
+    --muted: #7A7A7A;
+    --accent: #B8963E;
+    --accent-soft: #B8963E1f;
+    --on-accent: #241A00;
+    --good: #3FAE74;
+    --good-soft: #3FAE741a;
+    --bad: #D15B56;
+    --bad-soft: #D15B561a;
+    --warn: #D9A441;
+    --warn-soft: #D9A4411a;
+  }
+  [data-theme="dark"]{
+    --bg: #0D0D0D;
+    --panel: #161616;
+    --panel-2: #1C1C1C;
+    --line: #2A2A2A;
+    --text: #EDEDED;
+    --muted: #A0A0A0;
+    --accent: #D4AF37;
+    --accent-soft: #D4AF3726;
+    --good: #4CC38A;
+    --good-soft: #4CC38A26;
+    --bad: #F2726C;
+    --bad-soft: #F2726C26;
+    --warn: #E2B54B;
+    --warn-soft: #E2B54B26;
+  }
+  @font-face{
+    font-family: "Vazirmatn";
+    src: url("/static/fonts/Vazirmatn-Regular.ttf") format("truetype");
+    font-weight: 100 900;
+    font-display: swap;
+  }
+  *{ box-sizing:border-box; }
+  body{
+    font-family: "Vazirmatn", Tahoma, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 60px 14px 60px;
+  }
+  .topbar{
+    max-width: 720px;
+    margin: 0 auto 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .topbar a{
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 13px;
+    border: 1px solid var(--line);
+    padding: 6px 12px;
+    border-radius: 10px;
+  }
+  h1{ font-size: 19px; margin: 0; font-weight: 700; }
+  .accent{ color: var(--accent); }
+
+  @keyframes panelFadeIn{ from{ opacity:0; transform:translateY(10px); } to{ opacity:1; transform:translateY(0); } }
+  .panel{
+    max-width: 720px;
+    margin: 0 auto 22px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+    animation: panelFadeIn .45s ease both;
+  }
+  .panel h2{
+    font-size: 14px;
+    margin: 0 0 12px;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .panel h2 .n{
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 11px;
+    width: 20px; height: 20px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .hint{ font-size: 11.5px; color: var(--muted); margin: -6px 0 12px; }
+
+  table{ width: 100%; border-collapse: separate; border-spacing: 0 6px; }
+  th{ font-size: 11px; color: var(--muted); text-align: right; padding: 0 6px 4px; font-weight: 600; }
+  td{ padding: 0 4px; }
+  input[type="text"], input[type="number"]{
+    width: 100%;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 9px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    outline: none;
+  }
+  input:focus{ border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .col-qty{ width: 70px; }
+  .col-price{ width: 110px; }
+  .col-x{ width: 26px; }
+  .row-x-btn{
+    background: none; border: none; color: var(--muted); font-size: 15px; cursor: pointer; padding: 4px;
+  }
+  .row-x-btn:hover{ color: var(--bad); }
+
+  .btnrow{ display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .btn{
+    border: none; border-radius: 9px; padding: 9px 14px;
+    font-family: inherit; font-size: 12.5px; font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-ghost{ background: var(--panel-2); color: var(--text); border: 1px solid var(--line); }
+  .btn-ghost:hover{ filter: brightness(1.06); }
+  .btn-primary{ background: var(--accent); color: var(--on-accent); }
+  .btn-primary:hover{ filter: brightness(1.08); }
+  .btn-danger{ background: var(--bad-soft); color: var(--bad); border: 1px solid var(--bad-soft); }
+  .btn:disabled{ opacity: .5; cursor: not-allowed; }
+  .btn{ transition: filter .2s ease, transform .12s ease; }
+  .btn:active{ transform: scale(0.97); }
+
+  .msg{ margin-top: 10px; font-size: 12.5px; padding: 8px 11px; border-radius: 8px; display: none; }
+  .msg.ok{ display:block; color:var(--good); background:var(--good-soft); border:1px solid var(--good-soft); }
+  .msg.err{ display:block; color:var(--bad); background:var(--bad-soft); border:1px solid var(--bad-soft); }
+  .dc-toast{ position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--panel); color:var(--text); border:1px solid var(--line); border-inline-start:3px solid var(--accent); padding:12px 18px; border-radius:12px; font-size:13px; box-shadow:0 8px 24px rgba(0,0,0,.3); z-index:3000; opacity:0; pointer-events:none; transition:opacity .3s ease, transform .3s ease; max-width:90vw; text-align:center; }
+  .dc-toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .dc-toast.ok{ border-inline-start-color:var(--good); }
+  .dc-toast.err{ border-inline-start-color:var(--bad); }
+
+  .existing-row.low{ background: var(--bad-soft); }
+  .existing-row{ border-radius: 8px; transition: background .2s ease; }
+  .existing-row:hover{ background: var(--accent-soft); }
+  .existing-row td{ padding: 8px 4px; }
+  .low-badge{ font-size: 10px; color: var(--warn); background: var(--warn-soft); padding: 2px 7px; border-radius: 12px; margin-inline-start: 6px; }
+
+  .bulkbar{
+    display: none;
+    max-width: 720px;
+    margin: -8px auto 16px;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 14px;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 12.5px;
+  }
+  .bulkbar.show{ display: flex; }
+  .bulkbar select, .bulkbar input[type="number"]{ width: auto; min-width: 70px; }
+  .checkcol{ width: 26px; }
+
+  .empty{ text-align: center; color: var(--muted); font-size: 13px; padding: 16px 0; }
+  ::placeholder{ color: var(--muted); }
+.hamburger-btn{ position:fixed; top:14px; right:14px; background:var(--panel); border:1px solid var(--line); color:var(--text); font-size:18px; width:44px; height:44px; border-radius:12px; cursor:pointer; z-index:2000; box-shadow:0 4px 14px rgba(0,0,0,.35); }
+  .theme-toggle-btn{ position:fixed; top:14px; left:14px; background:var(--panel); border:1px solid var(--line); color:var(--accent); font-size:18px; width:44px; height:44px; border-radius:12px; cursor:pointer; z-index:2000; box-shadow:0 4px 14px rgba(0,0,0,.35); }
+  .nav-overlay{ position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:1998; opacity:0; pointer-events:none; transition:opacity .28s ease; }
+  .nav-overlay.open{ opacity:1; pointer-events:auto; }
+  .nav-drawer{ position:fixed; top:0; right:0; height:100vh; width:min(260px,78vw); background:var(--panel); border-inline-start:1px solid var(--line); z-index:1999; transform:translateX(100%); transition:transform .28s ease; padding:70px 18px 20px; box-shadow:-8px 0 24px rgba(0,0,0,.4); display:flex; flex-direction:column; gap:6px; }
+  .nav-drawer.open{ transform:translateX(0); }
+  .nav-drawer a{ color:var(--text); text-decoration:none; font-size:14px; padding:12px 14px; border-radius:10px; }
+  .nav-drawer a:hover{ background:var(--panel-2); }
+
+  .brand-footer{ text-align:center; margin-top:14px; font-size:11px; color:var(--muted); }
+  .brand-footer .dc{
+    font-weight:800;
+    background: linear-gradient(90deg, #8a6a1f, #E5C158, #FFF6DA, #D4AF37, #8a6a1f);
+    background-size: 300% auto;
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+    animation: dc-shine 6s linear infinite;
+  }
+  @keyframes dc-shine{
+    0%{ background-position: 0% 50%; }
+    100%{ background-position: 300% 50%; }
+  }
+</style>
+
+
+</head>
+<body>
+  <button class="hamburger-btn" onclick="toggleNavMenu()">☰</button>
+  <button class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()">☀️</button>
+  <div class="nav-overlay" id="navOverlay" onclick="toggleNavMenu()"></div>
+  <div class="nav-drawer" id="navDrawer">
+    <a href="/dashboard">🏠 داشبورد</a>
+    <a href="/products">📦 محصولات و انبار</a>
+    <a href="/invoice">🧾 فاکتور جدید</a>
+    <a href="/invoices">📋 فاکتورها</a>
+    <a href="/customers">👥 مشتریان</a>
+    <a href="/ig">📸 اینستاگرام</a>
+    <a href="/reports">📊 گزارش‌ها</a>
+    <a href="/settings">⚙️ تنظیمات</a>
+  </div>
+
+  <div class="topbar">
+    <h1>📦 محصولات <span class="accent">و انبار</span></h1>
+  </div>
+
+  <div class="panel">
+    <h2><span class="n">1</span> افزودن انبوه محصول</h2>
+    <div class="hint">می‌تونی چند ردیف از اکسل کپی کنی و تو اولین خونه‌ی اسم پیست کنی (Ctrl+V) — خودش پخش می‌شه تو ردیف‌ها.</div>
+    <table>
+      <thead><tr><th>نام محصول</th><th class="col-price">قیمت (تومان)</th><th class="col-qty">تعداد</th><th class="col-x"></th></tr></thead>
+      <tbody id="addTbody"></tbody>
+    </table>
+    <div class="btnrow">
+      <button class="btn btn-ghost" onclick="addRow()">➕ ردیف جدید</button>
+      <button class="btn btn-primary" id="addSubmitBtn" onclick="submitBulkAdd()">✅ ثبت همه در دیتابیس</button>
+    </div>
+    <div class="msg" id="addMsg"></div>
+  </div>
+
+  <div class="bulkbar" id="bulkbar">
+    <span id="bulkCount">0 مورد انتخاب شده</span>
+    <select id="bulkMode">
+      <option value="percent">درصدی</option>
+      <option value="amount">مبلغ ثابت</option>
+    </select>
+    <select id="bulkOp">
+      <option value="increase">افزایش</option>
+      <option value="decrease">کاهش</option>
+    </select>
+    <input type="number" id="bulkValue" placeholder="مقدار" min="0">
+    <button class="btn btn-primary" onclick="applyBulkPrice()">اعمال روی انتخاب‌شده‌ها</button>
+    <button class="btn btn-ghost" onclick="clearSelection()">لغو انتخاب</button>
+  </div>
+
+  <div class="panel">
+    <h2><span class="n">2</span> محصولات موجود <span id="existingCount" style="color:#6b7280;font-weight:400;font-size:12px;"></span></h2>
+    <table>
+      <thead>
+        <tr>
+          <th class="checkcol"><input type="checkbox" id="selectAll" onchange="toggleAll(this)"></th>
+          <th>نام</th><th class="col-price">قیمت</th><th class="col-qty">موجودی</th><th class="col-qty">حد کمبود</th><th class="col-x"></th>
+        </tr>
+      </thead>
+      <tbody id="existingTbody"></tbody>
+    </table>
+    <div class="empty" id="existingEmpty" style="display:none;">📭 محصولی ثبت نشده.</div>
+  </div>
+
+  <div class="brand-footer">قدرت گرفته از <span class="dc">DC</span></div>
+
+<script>
+function showToast(text, type){
+  var el = document.getElementById('dcToast');
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'dcToast';
+    document.body.appendChild(el);
+  }
+  el.textContent = text;
+  el.className = 'dc-toast show' + (type ? ' ' + type : '');
+  clearTimeout(el._t);
+  el._t = setTimeout(function(){ el.classList.remove('show'); }, 3000);
+}
+function haptic(style){
+  try{
+    var tg = window.Telegram && window.Telegram.WebApp;
+    if(tg && tg.HapticFeedback){
+      if(style === 'success' || style === 'error' || style === 'warning'){
+        tg.HapticFeedback.notificationOccurred(style);
+      } else {
+        tg.HapticFeedback.impactOccurred(style || 'light');
+      }
+    }
+  }catch(e){}
+}
+function toggleNavMenu(){
+  haptic('light');
+  document.getElementById('navDrawer').classList.toggle('open');
+  document.getElementById('navOverlay').classList.toggle('open');
+}
+
+function toggleTheme(){
+  haptic('light');
+  var current = document.documentElement.getAttribute('data-theme') || 'dark';
+  var next = current === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dc_theme', next);
+  var btn = document.getElementById('themeToggleBtn');
+  if (btn) btn.textContent = next === 'dark' ? '☀️' : '🌙';
+}
+(function(){
+  var t = document.documentElement.getAttribute('data-theme') || 'dark';
+  var btn = document.getElementById('themeToggleBtn');
+  if (btn) btn.textContent = t === 'dark' ? '☀️' : '🌙';
+})();
+
+let allProducts = [];
+
+function addRow(focus){
+  const tbody = document.getElementById('addTbody');
+  const tr = document.createElement('tr');
+  tr.className = 'add-row';
+  tr.innerHTML = `
+    <td><input type="text" class="a-name" placeholder="مثلاً: تیشرت مشکی" /></td>
+    <td class="col-price"><input type="number" class="a-price" placeholder="0" min="0" step="1000" /></td>
+    <td class="col-qty"><input type="number" class="a-qty" placeholder="1" min="0" value="1" /></td>
+    <td class="col-x"><button type="button" class="row-x-btn" onclick="this.closest('tr').remove()">✕</button></td>
+  `;
+  tbody.appendChild(tr);
+  const nameInput = tr.querySelector('.a-name');
+  nameInput.addEventListener('paste', handleExcelPaste);
+  if (focus) nameInput.focus();
+  return tr;
+}
+
+function handleExcelPaste(e){
+  const text = (e.clipboardData || window.clipboardData).getData('text');
+  if (!text.includes('\t') && !text.includes('\n')) return; // پیست تک‌مقداره، رفتار عادی بمونه
+  e.preventDefault();
+  const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
+  const startRow = e.target.closest('tr');
+  let ref = startRow;
+  lines.forEach((line, i) => {
+    const cols = line.split('\t');
+    const targetRow = (i === 0) ? startRow : addRow(false);
+    if (cols[0] !== undefined) targetRow.querySelector('.a-name').value = cols[0].trim();
+    if (cols[1] !== undefined) targetRow.querySelector('.a-price').value = cols[1].replace(/[^\d.]/g,'').trim();
+    if (cols[2] !== undefined) targetRow.querySelector('.a-qty').value = cols[2].replace(/[^\d.]/g,'').trim();
+  });
+}
+
+async function submitBulkAdd(){
+  const msg = document.getElementById('addMsg');
+  const btn = document.getElementById('addSubmitBtn');
+  msg.className = 'msg'; msg.textContent = '';
+
+  const rows = document.querySelectorAll('#addTbody .add-row');
+  const items = [];
+  for (const row of rows){
+    const name = row.querySelector('.a-name').value.trim();
+    const price = row.querySelector('.a-price').value;
+    const qty = row.querySelector('.a-qty').value;
+    if (!name && !price) continue;
+    if (!name || price === ''){
+      msg.className = 'msg err'; msg.textContent = 'همه‌ی ردیف‌های پر باید اسم و قیمت داشته باشن.'; return;
+    }
+    items.push({ name, unit_price: price, stock_qty: qty || 0 });
+  }
+  if (items.length === 0){
+    msg.className = 'msg err'; msg.textContent = 'حداقل یک محصول با اسم و قیمت وارد کن.'; return;
+  }
+
+  btn.disabled = true; btn.textContent = 'در حال ثبت...';
+  try{
+    const res = await fetch('/api/products/bulk', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ items })
+    });
+    const data = await res.json();
+    if (res.ok && data.ok){
+      msg.className = 'msg ok';
+      msg.textContent = `✅ ${data.added} محصول ثبت شد.` + (data.errors && data.errors.length ? ' (' + data.errors.join(' | ') + ')' : '');
+      showToast(msg.textContent, 'ok'); haptic('success');
+      document.getElementById('addTbody').innerHTML = '';
+      addRow(false);
+      loadProducts();
+    } else {
+      msg.className = 'msg err'; msg.textContent = '❌ ' + (data.error || 'خطا در ثبت.');
+      showToast(msg.textContent, 'err'); haptic('error');
+    }
+  } catch(e){
+    msg.className = 'msg err'; msg.textContent = '❌ ارتباط با سرور برقرار نشد.';
+    showToast(msg.textContent, 'err'); haptic('error');
+  } finally {
+    btn.disabled = false; btn.textContent = '✅ ثبت همه در دیتابیس';
+  }
+}
+
+async function loadProducts(){
+  const res = await fetch('/api/products');
+  const data = await res.json();
+  allProducts = data.products || [];
+  renderExisting();
+}
+
+function renderExisting(){
+  const tbody = document.getElementById('existingTbody');
+  const empty = document.getElementById('existingEmpty');
+  document.getElementById('existingCount').textContent = allProducts.length ? `(${allProducts.length} مورد)` : '';
+  tbody.innerHTML = '';
+  if (allProducts.length === 0){ empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+
+  allProducts.forEach(p => {
+    const low = p.stock_qty <= p.low_stock_threshold;
+    const tr = document.createElement('tr');
+    tr.className = 'existing-row' + (low ? ' low' : '');
+    tr.dataset.id = p.id;
+    tr.innerHTML = `
+      <td><input type="checkbox" class="row-check" data-id="${p.id}" onchange="updateBulkbar()"></td>
+      <td>${escapeHtml(p.name)}${low ? '<span class="low-badge">کم‌موجود</span>' : ''}</td>
+      <td class="col-price"><input type="number" class="e-price" value="${p.unit_price}" min="0" onchange="inlineUpdate(${p.id}, 'unit_price', this.value)"></td>
+      <td class="col-qty"><input type="number" class="e-qty" value="${p.stock_qty}" min="0" onchange="inlineUpdate(${p.id}, 'stock_qty', this.value)"></td>
+      <td class="col-qty"><input type="number" class="e-thresh" value="${p.low_stock_threshold}" min="0" onchange="inlineUpdate(${p.id}, 'low_stock_threshold', this.value)"></td>
+      <td class="col-x"><button type="button" class="row-x-btn" onclick="deleteProduct(${p.id})">✕</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+async function inlineUpdate(id, field, value){
+  try{
+    const res = await fetch(`/api/products/${id}`, {
+      method: 'PATCH', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ [field]: value })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok){ alert('❌ ' + (data.error || 'خطا در ویرایش')); return; }
+    loadProducts();
+  } catch(e){ alert('❌ ارتباط با سرور برقرار نشد.'); }
+}
+
+async function deleteProduct(id){
+  if (!confirm('این محصول حذف بشه؟')) return;
+  try{
+    const res = await fetch(`/api/products/${id}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (!res.ok || !data.ok){ showToast('❌ ' + (data.error || 'خطا در حذف'), 'err'); haptic('error'); return; }
+    showToast('🗑️ محصول حذف شد.', 'ok'); haptic('success');
+    loadProducts();
+  } catch(e){ showToast('❌ ارتباط با سرور برقرار نشد.', 'err'); haptic('error'); }
+}
+
+function toggleAll(cb){
+  document.querySelectorAll('.row-check').forEach(c => c.checked = cb.checked);
+  updateBulkbar();
+}
+
+function updateBulkbar(){
+  const checked = document.querySelectorAll('.row-check:checked');
+  const bar = document.getElementById('bulkbar');
+  document.getElementById('bulkCount').textContent = checked.length + ' مورد انتخاب شده';
+  bar.classList.toggle('show', checked.length > 0);
+}
+
+function clearSelection(){
+  document.querySelectorAll('.row-check').forEach(c => c.checked = false);
+  document.getElementById('selectAll').checked = false;
+  updateBulkbar();
+}
+
+async function applyBulkPrice(){
+  const ids = Array.from(document.querySelectorAll('.row-check:checked')).map(c => Number(c.dataset.id));
+  const mode = document.getElementById('bulkMode').value;
+  const op = document.getElementById('bulkOp').value;
+  const value = document.getElementById('bulkValue').value;
+  if (ids.length === 0){ alert('اول محصول انتخاب کن.'); return; }
+  if (value === '' || Number(value) < 0){ alert('یه مقدار معتبر بزن.'); return; }
+
+  try{
+    const res = await fetch('/api/products/bulk-price', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ ids, mode, op, value })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok){ alert('❌ ' + (data.error || 'خطا')); return; }
+    document.getElementById('bulkValue').value = '';
+    clearSelection();
+    loadProducts();
+  } catch(e){ alert('❌ ارتباط با سرور برقرار نشد.'); }
+}
+
+addRow(false);
+loadProducts();
+</script>
+</body>
+</html>
+
+

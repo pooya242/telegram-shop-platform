@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مدیریت فاکتورها</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+(function(){
+  var saved = localStorage.getItem('dc_theme');
+  var tg = window.Telegram && window.Telegram.WebApp;
+  var scheme = tg && tg.colorScheme;
+  var theme = saved || scheme || 'dark';
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<style>
+  :root{
+    --bg: #FAF9F6;
+    --panel: #FFFFFF;
+    --panel-2: #F5F3EE;
+    --line: #E8E2D3;
+    --text: #2B2B2B;
+    --muted: #7A7A7A;
+    --accent: #B8963E;
+    --accent-soft: #B8963E1f;
+    --on-accent: #241A00;
+    --good: #3FAE74;
+    --good-soft: #3FAE741a;
+    --bad: #D15B56;
+    --bad-soft: #D15B561a;
+    --warn: #D9A441;
+    --warn-soft: #D9A4411a;
+  }
+  [data-theme="dark"]{
+    --bg: #0D0D0D;
+    --panel: #161616;
+    --panel-2: #1C1C1C;
+    --line: #2A2A2A;
+    --text: #EDEDED;
+    --muted: #A0A0A0;
+    --accent: #D4AF37;
+    --accent-soft: #D4AF3726;
+    --good: #4CC38A;
+    --good-soft: #4CC38A26;
+    --bad: #F2726C;
+    --bad-soft: #F2726C26;
+    --warn: #E2B54B;
+    --warn-soft: #E2B54B26;
+  }
+  @font-face{ font-family:"Vazirmatn"; src:url("/static/fonts/Vazirmatn-Regular.ttf") format("truetype"); font-weight:100 900; font-display:swap; }
+  *{ box-sizing:border-box; }
+  body{ font-family:"Vazirmatn",Tahoma,Arial,sans-serif; background:var(--bg); color:var(--text); margin:0; padding:60px 14px 60px; }
+  .topbar{ max-width:820px; margin:0 auto 18px; display:flex; align-items:center; justify-content:space-between; }
+  .topbar a{ color:var(--muted); text-decoration:none; font-size:13px; border:1px solid var(--line); padding:6px 12px; border-radius:10px; }
+  h1{ font-size:19px; margin:0; font-weight:700; }
+  .accent{ color:var(--accent); }
+  @keyframes panelFadeIn{ from{ opacity:0; transform:translateY(10px); } to{ opacity:1; transform:translateY(0); } }
+  .panel{ max-width:820px; margin:0 auto 16px; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px; animation: panelFadeIn .45s ease both; }
+  input[type="text"], input[type="number"], input[type="date"], select{
+    background:var(--panel-2); border:1px solid var(--line); border-radius:8px; padding:8px 9px;
+    color:var(--text); font-family:inherit; font-size:12.5px; outline:none;
+  }
+  input:focus, select:focus{ border-color:var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  ::placeholder{ color:var(--muted); }
+  .filters{ display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; }
+  .filters .f{ display:flex; flex-direction:column; gap:4px; }
+  .filters label{ font-size:10.5px; color:var(--muted); }
+  .btn{ border:none; border-radius:9px; padding:8px 14px; font-family:inherit; font-size:12.5px; font-weight:600; cursor:pointer; }
+  .btn-ghost{ background:var(--panel-2); color:var(--text); border:1px solid var(--line); }
+  .btn-ghost:hover{ filter:brightness(1.06); }
+  .btn-primary{ background:var(--accent); color:var(--on-accent); }
+  .btn-primary:hover{ filter:brightness(1.08); }
+  .btn-danger{ background:var(--bad-soft); color:var(--bad); border:1px solid var(--bad-soft); }
+  .btn-good{ background:var(--good-soft); color:var(--good); border:1px solid var(--good-soft); }
+  .btn:disabled{ opacity:.5; cursor:not-allowed; }
+  .btn{ transition: filter .2s ease, transform .12s ease; }
+  .btn:active{ transform: scale(0.97); }
+
+  .inv-card{ max-width:820px; margin:0 auto 10px; background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden; animation: panelFadeIn .4s ease both; transition: box-shadow .25s ease; }
+  .inv-card:hover{ box-shadow: 0 4px 16px var(--accent-soft); }
+  .inv-head{ padding:13px 14px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; gap:10px; flex-wrap:wrap; }
+  .inv-head .num{ font-size:13.5px; font-weight:700; }
+  .inv-head .meta{ font-size:11.5px; color:var(--muted); margin-top:3px; }
+  .badge{ font-size:10.5px; padding:3px 9px; border-radius:20px; font-weight:700; }
+  .b-final{ color:var(--good); background:var(--good-soft); }
+  .b-draft{ color:var(--warn); background:var(--warn-soft); }
+  .b-cancelled{ color:var(--bad); background:var(--bad-soft); }
+  .b-paid{ color:var(--good); background:var(--good-soft); }
+  .b-partial{ color:var(--warn); background:var(--warn-soft); }
+  .b-unpaid{ color:var(--bad); background:var(--bad-soft); }
+
+  .inv-detail{ display:none; border-top:1px solid var(--line); padding:14px; }
+  .inv-detail.show{ display:block; }
+  .detail-section{ margin-bottom:14px; }
+  .detail-section h3{ font-size:12px; color:var(--muted); margin:0 0 8px; }
+  table{ width:100%; border-collapse:collapse; font-size:12px; }
+  th{ color:var(--muted); text-align:right; padding:0 6px 4px; font-weight:600; }
+  td{ padding:4px 6px; border-top:1px solid var(--line); }
+  .edit-row{ display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; }
+  .edit-row .f{ display:flex; flex-direction:column; gap:4px; }
+  .edit-row label{ font-size:10.5px; color:var(--muted); }
+  .pay-list{ font-size:12px; color:var(--muted); margin-bottom:8px; }
+  .pay-item{ display:flex; justify-content:space-between; padding:4px 0; border-top:1px solid var(--line); }
+  .empty{ text-align:center; color:var(--muted); font-size:13px; padding:20px 0; }
+  .msg{ margin-top:8px; font-size:11.5px; padding:6px 10px; border-radius:8px; display:none; }
+  .msg.ok{ display:block; color:var(--good); background:var(--good-soft); }
+  .msg.err{ display:block; color:var(--bad); background:var(--bad-soft); }
+  .dc-toast{ position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--panel); color:var(--text); border:1px solid var(--line); border-inline-start:3px solid var(--accent); padding:12px 18px; border-radius:12px; font-size:13px; box-shadow:0 8px 24px rgba(0,0,0,.3); z-index:3000; opacity:0; pointer-events:none; transition:opacity .3s ease, transform .3s ease; max-width:90vw; text-align:center; }
+  .dc-toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .dc-toast.ok{ border-inline-start-color:var(--good); }
+  .dc-toast.err{ border-inline-start-color:var(--bad); }
+.hamburger-btn{ position:fixed; top:14px; right:14px; background:var(--panel); border:1px solid var(--line); color:var(--text); font-size:18px; width:44px; height:44px; border-radius:12px; cursor:pointer; z-index:2000; box-shadow:0 4px 14px rgba(0,0,0,.35); }
+  .theme-toggle-btn{ position:fixed; top:14px; left:14px; background:var(--panel); border:1px solid var(--line); color:var(--accent); font-size:18px; width:44px; height:44px; border-radius:12px; cursor:pointer; z-index:2000; box-shadow:0 4px 14px rgba(0,0,0,.35); }
+  .nav-overlay{ position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:1998; opacity:0; pointer-events:none; transition:opacity .28s ease; }
+  .nav-overlay.open{ opacity:1; pointer-events:auto; }
+  .nav-drawer{ position:fixed; top:0; right:0; height:100vh; width:min(260px,78vw); background:var(--panel); border-inline-start:1px solid var(--line); z-index:1999; transform:translateX(100%); transition:transform .28s ease; padding:70px 18px 20px; box-shadow:-8px 0 24px rgba(0,0,0,.4); display:flex; flex-direction:column; gap:6px; }
+  .nav-drawer.open{ transform:translateX(0); }
+  .nav-drawer a{ color:var(--text); text-decoration:none; font-size:14px; padding:12px 14px; border-radius:10px; }
+  .nav-drawer a:hover{ background:var(--panel-2); }
+
+  .brand-footer{ text-align:center; margin-top:14px; font-size:11px; color:var(--muted); }
+  .brand-footer .dc{
+    font-weight:800;
+    background: linear-gradient(90deg, #8a6a1f, #E5C158, #FFF6DA, #D4AF37, #8a6a1f);
+    background-size: 300% auto;
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+    animation: dc-shine 6s linear infinite;
+  }
+  @keyframes dc-shine{
+    0%{ background-position: 0% 50%; }
+    100%{ background-position: 300% 50%; }
+  }
+</style>
+
+
+</head>
+<body>
+  <button class="hamburger-btn" onclick="toggleNavMenu()">☰</button>
+  <button class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()">☀️</button>
+  <div class="nav-overlay" id="navOverlay" onclick="toggleNavMenu()"></div>
+  <div class="nav-drawer" id="navDrawer">
+    <a href="/dashboard">🏠 داشبورد</a>
+    <a href="/products">📦 محصولات و انبار</a>
+    <a href="/invoice">🧾 فاکتور جدید</a>
+    <a href="/invoices">📋 فاکتورها</a>
+    <a href="/customers">👥 مشتریان</a>
+    <a href="/ig">📸 اینستاگرام</a>
+    <a href="/reports">📊 گزارش‌ها</a>
+    <a href="/settings">⚙️ تنظیمات</a>
+  </div>
+
+  <div class="topbar">
+    <h1>📋 مدیریت <span class="accent">فاکتورها</span></h1>
+  </div>
+
+  <div class="panel">
+    <div class="filters">
+      <div class="f"><label>وضعیت</label>
+        <select id="fStatus"><option value="">همه</option><option value="final">نهایی</option><option value="draft">پیش‌نویس</option><option value="cancelled">لغو شده</option></select>
+      </div>
+      <div class="f"><label>وضعیت پرداخت</label>
+        <select id="fPayment"><option value="">همه</option><option value="paid">پرداخت شده</option><option value="partial">جزئی</option><option value="unpaid">پرداخت نشده</option></select>
+      </div>
+      <div class="f"><label>مشتری</label><input type="text" id="fCustomer" placeholder="نام/تلفن"></div>
+      <div class="f"><label>از تاریخ</label><input type="date" id="fFrom"></div>
+      <div class="f"><label>تا تاریخ</label><input type="date" id="fTo"></div>
+      <button class="btn btn-primary" onclick="loadInvoices()">اعمال فیلتر</button>
+      <button class="btn btn-ghost" onclick="resetFilters()">پاک کردن</button>
+    </div>
+  </div>
+
+  <div id="invoiceList"></div>
+  <div class="empty" id="emptyMsg" style="display:none;">📭 فاکتوری یافت نشد.</div>
+
+  <div class="brand-footer">قدرت گرفته از <span class="dc">DC</span></div>
+
+<script>
+function showToast(text, type){
+  var el = document.getElementById('dcToast');
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'dcToast';
+    document.body.appendChild(el);
+  }
+  el.textContent = text;
+  el.className = 'dc-toast show' + (type ? ' ' + type : '');
+  clearTimeout(el._t);
+  el._t = setTimeout(function(){ el.classList.remove('show'); }, 3000);
+}
+function haptic(style){
+  try{
+    var tg = window.Telegram && window.Telegram.WebApp;
+    if(tg && tg.HapticFeedback){
+      if(style === 'success' || style === 'error' || style === 'warning'){
+        tg.HapticFeedback.notificationOccurred(style);
+      } else {
+        tg.HapticFeedback.impactOccurred(style || 'light');
+      }
+    }
+  }catch(e){}
+}
+function toggleTheme(){
+  haptic('light');
+  var current = document.documentElement.getAttribute('data-theme') || 'dark';
+  var next = current === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dc_theme', next);
+  var btn = document.getElementById('themeToggleBtn');
+  if (btn) btn.textContent = next === 'dark' ? '☀️' : '🌙';
+}
+(function(){
+  var t = document.documentElement.getAttribute('data-theme') || 'dark';
+  var btn = document.getElementById('themeToggleBtn');
+  if (btn) btn.textContent = t === 'dark' ? '☀️' : '🌙';
+})();
+
+function toggleNavMenu(){
+  haptic('light');
+  document.getElementById('navDrawer').classList.toggle('open');
+  document.getElementById('navOverlay').classList.toggle('open');
+}
+
+const STATUS_LABEL = { final:'نهایی', draft:'پیش‌نویس', cancelled:'لغو شده' };
+const PAY_LABEL = { paid:'پرداخت شده', partial:'جزئی', unpaid:'پرداخت نشده' };
+let detailCache = {};
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function fmt(n){ return Number(n||0).toLocaleString('en-US'); }
+
+async function loadInvoices(){
+  const params = new URLSearchParams();
+  const status = document.getElementById('fStatus').value;
+  const payment = document.getElementById('fPayment').value;
+  const customer = document.getElementById('fCustomer').value.trim();
+  const from = document.getElementById('fFrom').value;
+  const to = document.getElementById('fTo').value;
+  if (status) params.set('status', status);
+  if (payment) params.set('payment_status', payment);
+  if (customer) params.set('customer', customer);
+  if (from) params.set('date_from', from);
+  if (to) params.set('date_to', to);
+
+  const res = await fetch('/api/invoices?' + params.toString());
+  const data = await res.json();
+  const list = document.getElementById('invoiceList');
+  const invoices = data.invoices || [];
+  document.getElementById('emptyMsg').style.display = invoices.length ? 'none' : 'block';
+  list.innerHTML = invoices.map(inv => renderCard(inv)).join('');
+}
+
+function resetFilters(){
+  document.getElementById('fStatus').value = '';
+  document.getElementById('fPayment').value = '';
+  document.getElementById('fCustomer').value = '';
+  document.getElementById('fFrom').value = '';
+  document.getElementById('fTo').value = '';
+  loadInvoices();
+}
+
+function renderCard(inv){
+  return `
+  <div class="inv-card" id="card-${inv.id}">
+    <div class="inv-head" onclick="toggleDetail(${inv.id})">
+      <div>
+        <div class="num">${escapeHtml(inv.invoice_number)} — ${escapeHtml(inv.customer_name)}</div>
+        <div class="meta">${fmt(inv.total_amount)} تومان | مانده: ${fmt(inv.remaining)} تومان | ${inv.created_at || ''}</div>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <span class="badge b-${inv.status}">${STATUS_LABEL[inv.status]}</span>
+        <span class="badge b-${inv.payment_status}">${PAY_LABEL[inv.payment_status]}</span>
+      </div>
+    </div>
+    <div class="inv-detail" id="detail-${inv.id}"></div>
+  </div>`;
+}
+
+async function toggleDetail(id){
+  const box = document.getElementById('detail-' + id);
+  const isOpen = box.classList.contains('show');
+  if (isOpen){ box.classList.remove('show'); return; }
+  box.classList.add('show');
+  box.innerHTML = '<div class="empty">در حال بارگذاری...</div>';
+  const res = await fetch(`/api/invoices/${id}`);
+  const data = await res.json();
+  if (!res.ok || !data.ok){ box.innerHTML = '<div class="empty">خطا در بارگذاری</div>'; return; }
+  detailCache[id] = data.invoice;
+  box.innerHTML = renderDetail(data.invoice);
+}
+
+function renderDetail(inv){
+  const itemsRows = inv.items.map(it => `
+    <tr><td>${escapeHtml(it.product_name)}</td><td>${it.quantity}</td><td>${fmt(it.unit_price)}</td><td>${fmt(it.line_total)}</td></tr>
+  `).join('');
+
+  const paymentsRows = inv.payments.length
+    ? inv.payments.map(p => `<div class="pay-item"><span>${fmt(p.amount)} تومان${p.note ? ' — ' + escapeHtml(p.note) : ''}</span><span>${p.paid_at || ''}</span></div>`).join('')
+    : '<div class="pay-item"><span>پرداختی ثبت نشده</span></div>';
+
+  return `
+    <div class="detail-section">
+      <h3>اقلام</h3>
+      <table>
+        <thead><tr><th>کالا</th><th>تعداد</th><th>قیمت واحد</th><th>جمع</th></tr></thead>
+        <tbody>${itemsRows}</tbody>
+      </table>
+    </div>
+
+    <div class="detail-section">
+      <h3>ویرایش ارسال / تخفیف</h3>
+      <div class="edit-row">
+        <div class="f"><label>هزینه ارسال</label><input type="number" id="e-ship-${inv.id}" value="${inv.shipping_cost}" min="0" style="width:110px;"></div>
+        <div class="f"><label>نوع تخفیف</label>
+          <select id="e-disctype-${inv.id}" style="width:110px;">
+            <option value="" ${!inv.discount_type ? 'selected' : ''}>بدون تخفیف</option>
+            <option value="amount" ${inv.discount_type === 'amount' ? 'selected' : ''}>مبلغ ثابت</option>
+            <option value="percent" ${inv.discount_type === 'percent' ? 'selected' : ''}>درصدی</option>
+          </select>
+        </div>
+        <div class="f"><label>مقدار تخفیف</label><input type="number" id="e-discval-${inv.id}" value="${inv.discount_value}" min="0" style="width:90px;"></div>
+        <button class="btn btn-primary" onclick="saveShippingDiscount(${inv.id})">ذخیره</button>
+      </div>
+    </div>
+
+    <div class="detail-section">
+      <h3>وضعیت فاکتور</h3>
+      <div class="edit-row">
+        <select id="e-status-${inv.id}" style="width:120px;">
+          <option value="final" ${inv.status === 'final' ? 'selected' : ''}>نهایی</option>
+          <option value="draft" ${inv.status === 'draft' ? 'selected' : ''}>پیش‌نویس</option>
+          <option value="cancelled" ${inv.status === 'cancelled' ? 'selected' : ''}>لغو شده</option>
+        </select>
+        <button class="btn btn-primary" onclick="saveStatus(${inv.id})">ذخیره وضعیت</button>
+        <a class="btn btn-good" style="text-decoration:none;" href="/api/invoices/${inv.id}/pdf" target="_blank">📄 دانلود PDF</a>
+      </div>
+    </div>
+
+    <div class="detail-section">
+      <h3>پرداخت‌ها (مانده: ${fmt(inv.remaining)} تومان)</h3>
+      <div class="pay-list">${paymentsRows}</div>
+      <div class="edit-row">
+        <div class="f"><label>مبلغ</label><input type="number" id="e-payamt-${inv.id}" min="1" style="width:110px;"></div>
+        <div class="f"><label>یادداشت (اختیاری)</label><input type="text" id="e-paynote-${inv.id}" style="width:160px;"></div>
+        <button class="btn btn-primary" onclick="addPayment(${inv.id})">ثبت پرداخت</button>
+      </div>
+    </div>
+
+    <div class="msg" id="e-msg-${inv.id}"></div>
+  `;
+}
+
+function showMsg(id, ok, text){
+  const el = document.getElementById('e-msg-' + id);
+  el.className = 'msg ' + (ok ? 'ok' : 'err');
+  el.textContent = text;
+  showToast(text, ok ? 'ok' : 'err'); haptic(ok ? 'success' : 'error');
+}
+
+async function saveShippingDiscount(id){
+  const shipping_cost = document.getElementById('e-ship-' + id).value;
+  const discount_type = document.getElementById('e-disctype-' + id).value || null;
+  const discount_value = document.getElementById('e-discval-' + id).value;
+  try{
+    const res = await fetch(`/api/invoices/${id}`, {
+      method:'PATCH', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ shipping_cost, discount_type, discount_value })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok){ showMsg(id, false, '❌ ' + (data.error || 'خطا')); return; }
+    showMsg(id, true, '✅ ذخیره شد.');
+    refreshCardAndDetail(id);
+  } catch(e){ showMsg(id, false, '❌ ارتباط با سرور برقرار نشد.'); }
+}
+
+async function saveStatus(id){
+  const status = document.getElementById('e-status-' + id).value;
+  try{
+    const res = await fetch(`/api/invoices/${id}`, {
+      method:'PATCH', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ status })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok){ showMsg(id, false, '❌ ' + (data.error || 'خطا')); return; }
+    showMsg(id, true, '✅ وضعیت تغییر کرد.');
+    refreshCardAndDetail(id);
+  } catch(e){ showMsg(id, false, '❌ ارتباط با سرور برقرار نشد.'); }
+}
+
+async function addPayment(id){
+  const amount = document.getElementById('e-payamt-' + id).value;
+  const note = document.getElementById('e-paynote-' + id).value.trim();
+  if (!amount || Number(amount) <= 0){ showMsg(id, false, 'مبلغ معتبر وارد کن.'); return; }
+  try{
+    const res = await fetch(`/api/invoices/${id}/payments`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ amount, note })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok){ showMsg(id, false, '❌ ' + (data.error || 'خطا')); return; }
+    showMsg(id, true, '✅ پرداخت ثبت شد.');
+    document.getElementById('e-payamt-' + id).value = '';
+    document.getElementById('e-paynote-' + id).value = '';
+    refreshCardAndDetail(id);
+  } catch(e){ showMsg(id, false, '❌ ارتباط با سرور برقرار نشد.'); }
+}
+
+async function refreshCardAndDetail(id){
+  const res = await fetch(`/api/invoices/${id}`);
+  const data = await res.json();
+  if (!res.ok || !data.ok) return;
+  const card = document.getElementById('card-' + id);
+  const wasOpen = document.getElementById('detail-' + id).classList.contains('show');
+  card.outerHTML = renderCard(data.invoice);
+  if (wasOpen){
+    document.getElementById('detail-' + id).classList.add('show');
+    document.getElementById('detail-' + id).innerHTML = renderDetail(data.invoice);
+  }
+}
+
+loadInvoices();
+</script>
+</body>
+</html>
+

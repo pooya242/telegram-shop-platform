@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>اینستاگرام فروشگاه</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+(function(){
+  var saved = localStorage.getItem('dc_theme');
+  var tg = window.Telegram && window.Telegram.WebApp;
+  var scheme = tg && tg.colorScheme;
+  var theme = saved || scheme || 'dark';
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<style>
+  :root{ --bg:#FAF9F6; --panel:#FFFFFF; --panel-2:#F5F3EE; --line:#E8E2D3; --text:#2B2B2B; --muted:#7A7A7A; --accent:#B8963E; --accent-soft:#B8963E1f; }
+  [data-theme="dark"]{ --bg:#0D0D0D; --panel:#161616; --panel-2:#1C1C1C; --line:#2A2A2A; --text:#EDEDED; --muted:#A0A0A0; --accent:#D4AF37; --accent-soft:#D4AF3726; }
+  @font-face{ font-family:"Vazirmatn"; src:url("/static/fonts/Vazirmatn-Regular.ttf") format("truetype"); font-weight:100 900; font-display:swap; }
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{ font-family:"Vazirmatn",Tahoma,Arial,sans-serif; background:var(--bg); color:var(--text); margin:0; padding:66px 16px 50px; min-height:100vh; }
+  .wrap{ max-width:480px; margin:0 auto; }
+  .header{ display:flex; align-items:center; gap:12px; margin-bottom:4px; }
+  .logo{ width:42px; height:42px; border-radius:12px; background:linear-gradient(135deg,var(--accent),#8b5cf6); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:15px; color:#fff; flex-shrink:0; }
+  .header-text h1{ font-size:18px; font-weight:800; margin:0 0 2px; }
+  .header-text .sub{ font-size:12px; color:var(--muted); }
+  .back-link{ margin-inline-start:auto; color:#9ca3af; text-decoration:none; font-size:12.5px; border:1px solid #262633; padding:7px 12px; border-radius:10px; white-space:nowrap; }
+  .divider{ height:1px; background:var(--line); margin:18px 0 22px; }
+  @keyframes panelFadeIn{ from{ opacity:0; transform:translateY(10px); } to{ opacity:1; transform:translateY(0); } }
+  .menu-card{ background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:12px; display:flex; align-items:center; gap:14px; text-decoration:none; color:var(--text); border-inline-start:3px solid var(--accent); animation: panelFadeIn .4s ease both; transition: box-shadow .25s ease, transform .12s ease; }
+  .menu-card:hover{ box-shadow: 0 4px 16px var(--accent-soft); }
+  .menu-card:active{ transform: scale(0.98); }
+  .menu-card:nth-of-type(1){ animation-delay: .05s; }
+  .menu-card:nth-of-type(2){ animation-delay: .11s; }
+  .menu-card:nth-of-type(3){ animation-delay: .17s; }
+  .menu-card:nth-of-type(4){ animation-delay: .23s; }
+  .menu-card .icon{ width:40px; height:40px; border-radius:10px; background:var(--accent-soft); color:var(--accent); display:flex; align-items:center; justify-content:center; font-size:19px; flex-shrink:0; }
+  .menu-card .title{ font-size:14px; font-weight:700; margin-bottom:3px; }
+  .menu-card .sub{ font-size:12px; color:var(--muted); }
+  .footer-note{ text-align:center; color:var(--muted); font-size:11.5px; margin-top:30px; }
+  .theme-toggle-btn{ position:fixed; top:14px; left:14px; background:var(--panel); border:1px solid var(--line); color:var(--accent); font-size:18px; width:44px; height:44px; border-radius:12px; cursor:pointer; z-index:2000; box-shadow:0 4px 14px rgba(0,0,0,.35); }
+  .brand-footer{ text-align:center; margin-top:10px; font-size:11px; color:var(--muted); }
+  .brand-footer .dc{
+    font-weight:800;
+    background: linear-gradient(90deg, #8a6a1f, #E5C158, #FFF6DA, #D4AF37, #8a6a1f);
+    background-size: 300% auto;
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+    animation: dc-shine 6s linear infinite;
+  }
+  @keyframes dc-shine{
+    0%{ background-position: 0% 50%; }
+    100%{ background-position: 300% 50%; }
+  }
+</style>
+
+
+</head>
+<body>
+  <button class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()">☀️</button>
+  <div class="wrap">
+    <div class="header">
+      <div class="logo">IG</div>
+      <div class="header-text">
+        <h1>پنل اینستاگرام فروشگاه</h1>
+        <div class="sub">مدیریت پست‌ها از وب</div>
+      </div>
+      <a href="/dashboard" class="back-link">🏠 داشبورد</a>
+    </div>
+    <div class="divider"></div>
+
+    <a href="/ig/history" class="menu-card" onclick="haptic('light')">
+      <div class="icon">📋</div>
+      <div>
+        <div class="title">تاریخچه و آرشیو محصولات</div>
+        <div class="sub">آخرین پست‌های منتشرشده/زمان‌بندی‌شده با عکس</div>
+      </div>
+    </a>
+
+    <a href="/ig/scheduled" class="menu-card" onclick="haptic('light')">
+      <div class="icon">🕒</div>
+      <div>
+        <div class="title">پست‌های زمان‌بندی‌شده</div>
+        <div class="sub">مشاهده و لغو پست‌هایی که هنوز منتشر نشدن</div>
+      </div>
+    </a>
+
+    <a href="/ig/profile" class="menu-card" onclick="haptic('light')">
+      <div class="icon">⚙️</div>
+      <div>
+        <div class="title">پروفایل ثابت فروشگاه</div>
+        <div class="sub">لحن و مشخصات ثابتی که AI رعایت می‌کنه</div>
+      </div>
+    </a>
+
+    <a href="/ig/insights" class="menu-card" onclick="haptic('light')">
+      <div class="icon">📊</div>
+      <div>
+        <div class="title">لایک/ویو، کامنت، دایرکت</div>
+        <div class="sub">وضعیت این بخش‌ها</div>
+      </div>
+    </a>
+
+    <div class="footer-note">ساخت پست جدید (عکس/ویدیو + کپشن AI) فقط از داخل ربات تلگرام انجام می‌شه.</div>
+    <div class="brand-footer">قدرت گرفته از <span class="dc">DC</span></div>
+  </div>
+<script>
+function haptic(style){
+  try{
+    var tg = window.Telegram && window.Telegram.WebApp;
+    if(tg && tg.HapticFeedback){
+      if(style === 'success' || style === 'error' || style === 'warning'){
+        tg.HapticFeedback.notificationOccurred(style);
+      } else {
+        tg.HapticFeedback.impactOccurred(style || 'light');
+      }
+    }
+  }catch(e){}
+}
+function toggleTheme(){
+  haptic('light');
+  var current = document.documentElement.getAttribute('data-theme') || 'dark';
+  var next = current === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dc_theme', next);
+  var btn = document.getElementById('themeToggleBtn');
+  if (btn) btn.textContent = next === 'dark' ? '☀️' : '🌙';
+}
+(function(){
+  var t = document.documentElement.getAttribute('data-theme') || 'dark';
+  var btn = document.getElementById('themeToggleBtn');
+  if (btn) btn.textContent = t === 'dark' ? '☀️' : '🌙';
+})();
+</script>
+</body>
+</html>
+

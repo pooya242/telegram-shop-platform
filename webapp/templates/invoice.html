@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>فاکتور جدید</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+(function(){
+  var saved = localStorage.getItem('dc_theme');
+  var tg = window.Telegram && window.Telegram.WebApp;
+  var scheme = tg && tg.colorScheme;
+  var theme = saved || scheme || 'dark';
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+<style>
+  :root{
+    --bg: #FAF9F6;
+    --panel: #FFFFFF;
+    --panel-2: #F5F3EE;
+    --line: #E8E2D3;
+    --text: #2B2B2B;
+    --muted: #7A7A7A;
+    --accent: #B8963E;
+    --accent-soft: #B8963E1f;
+    --on-accent: #241A00;
+    --good: #3FAE74;
+    --good-soft: #3FAE741a;
+    --bad: #D15B56;
+    --bad-soft: #D15B561a;
+    --warn: #D9A441;
+    --warn-soft: #D9A4411a;
+  }
+  [data-theme="dark"]{
+    --bg: #0D0D0D;
+    --panel: #161616;
+    --panel-2: #1C1C1C;
+    --line: #2A2A2A;
+    --text: #EDEDED;
+    --muted: #A0A0A0;
+    --accent: #D4AF37;
+    --accent-soft: #D4AF3726;
+    --good: #4CC38A;
+    --good-soft: #4CC38A26;
+    --bad: #F2726C;
+    --bad-soft: #F2726C26;
+    --warn: #E2B54B;
+    --warn-soft: #E2B54B26;
+  }
+  @font-face{
+    font-family: "Vazirmatn";
+    src: url("/static/fonts/Vazirmatn-Regular.ttf") format("truetype");
+    font-weight: 100 900; font-display: swap;
+  }
+  *{ box-sizing:border-box; }
+  body{
+    font-family: "Vazirmatn", Tahoma, Arial, sans-serif;
+    background:var(--bg); color:var(--text); margin:0; padding:60px 14px 60px;
+  }
+  .topbar{ max-width:720px; margin:0 auto 18px; display:flex; align-items:center; justify-content:space-between; }
+  .topbar a{ color:var(--muted); text-decoration:none; font-size:13px; border:1px solid var(--line); padding:6px 12px; border-radius:10px; }
+  h1{ font-size:19px; margin:0; font-weight:700; }
+  .accent{ color:var(--accent); }
+  @keyframes panelFadeIn{ from{ opacity:0; transform:translateY(10px); } to{ opacity:1; transform:translateY(0); } }
+  .panel{ max-width:720px; margin:0 auto 18px; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px; position:relative; animation: panelFadeIn .45s ease both; }
+  .panel h2{ font-size:14px; margin:0 0 12px; font-weight:700; color:var(--text); display:flex; align-items:center; gap:8px; }
+  .panel h2 .n{ background:var(--accent-soft); color:var(--accent); font-size:11px; width:20px; height:20px; border-radius:6px; display:flex; align-items:center; justify-content:center; }
+  input[type="text"], input[type="number"], select{
+    width:100%; background:var(--panel-2); border:1px solid var(--line); border-radius:8px;
+    padding:9px 10px; color:var(--text); font-family:inherit; font-size:13px; outline:none;
+  }
+  input:focus, select:focus{ border-color:var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  ::placeholder{ color:var(--muted); }
+  table{ width:100%; border-collapse:separate; border-spacing:0 6px; }
+  th{ font-size:11px; color:var(--muted); text-align:right; padding:0 6px 4px; font-weight:600; }
+  td{ padding:0 4px; }
+  .col-qty{ width:60px; } .col-price{ width:110px; } .col-total{ width:100px; } .col-x{ width:26px; }
+  .items-scroll{ overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  .items-table{ min-width:480px; }
+  .i-name{ min-width:150px; font-size:14px; }
+  .row-total{ font-size:12.5px; color:var(--muted); display:flex; align-items:center; height:100%; }
+  .row-x-btn{ background:none; border:none; color:var(--muted); font-size:15px; cursor:pointer; padding:4px; }
+  .row-x-btn:hover{ color:var(--bad); }
+  .btn{ border:none; border-radius:9px; padding:9px 14px; font-family:inherit; font-size:12.5px; font-weight:600; cursor:pointer; }
+  .btn-ghost{ background:var(--panel-2); color:var(--text); border:1px solid var(--line); }
+  .btn-ghost:hover{ filter:brightness(1.06); }
+  .btn-primary{ background:var(--accent); color:var(--on-accent); }
+  .btn-primary:hover{ filter:brightness(1.08); }
+  .btn:disabled{ opacity:.5; cursor:not-allowed; }
+  .btn{ transition: filter .2s ease, transform .12s ease; }
+  .btn:active{ transform: scale(0.97); }
+  .btnrow{ display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+
+  /* customer search */
+  .customer-selected{ display:none; background:var(--panel-2); border:1px solid var(--line); border-radius:8px; padding:9px 12px; font-size:13px; align-items:center; justify-content:space-between; }
+  .customer-selected.show{ display:flex; }
+  .customer-results{ position:absolute; left:16px; right:16px; top:76px; background:var(--panel); border:1px solid var(--line); border-radius:10px; max-height:220px; overflow-y:auto; z-index:5; display:none; }
+  .customer-results.show{ display:block; }
+  .customer-result-item{ padding:9px 12px; font-size:13px; cursor:pointer; border-bottom:1px solid var(--line); }
+  .customer-result-item:last-child{ border-bottom:none; }
+  .customer-result-item:hover{ background:var(--panel-2); }
+  .customer-result-item{ transition: background .15s ease; }
+  .customer-result-item .phone{ color:var(--muted); font-size:11.5px; }
+  .quick-add{ display:none; margin-top:10px; gap:8px; flex-wrap:wrap; }
+  .quick-add.show{ display:flex; }
+  .quick-add input{ flex:1; min-width:120px; }
+
+  .totals-box{ background:var(--panel-2); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-top:4px; font-size:13px; }
+  .totals-row{ display:flex; justify-content:space-between; padding:4px 0; color:var(--muted); }
+  .totals-row.final{ color:var(--accent); font-weight:700; font-size:14.5px; border-top:1px solid var(--line); margin-top:6px; padding-top:8px; }
+
+  .msg{ margin-top:10px; font-size:12.5px; padding:9px 12px; border-radius:8px; display:none; }
+  .msg.ok{ display:block; color:var(--good); background:var(--good-soft); border:1px solid var(--good-soft); }
+  .msg.err{ display:block; color:var(--bad); background:var(--bad-soft); border:1px solid var(--bad-soft); }
+  .dc-toast{ position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--panel); color:var(--text); border:1px solid var(--line); border-inline-start:3px solid var(--accent); padding:12px 18px; border-radius:12px; font-size:13px; box-shadow:0 8px 24px rgba(0,0,0,.3); z-index:3000; opacity:0; pointer-events:none; transition:opacity .3s ease, transform .3s ease; max-width:90vw; text-align:center; }
+  .dc-toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .dc-toast.ok{ border-inline-start-color:var(--good); }
+  .dc-toast.err{ border-inline-start-color:var(--bad); }
+
+  .success-box{ display:none; text-align:center; padding:10px 0; }
+  .success-box.show{ display:block; }
+  .success-box .tick{ font-size:36px; }
+  .success-box .num{ font-size:15px; font-weight:700; color:var(--accent); margin:6px 0 14px; }
+.hamburger-btn{ position:fixed; top:14px; right:14px; background:var(--panel); border:1px solid var(--line); color:var(--text); font-size:18px; width:44px; height:44px; border-radius:12px; cursor:pointer; z-index:2000; box-shadow:0 4px 14px rgba(0,0,0,.35); }
+  .theme-toggle-btn{ position:fixed; top:14px; left:14px; background:var(--panel); border:1px solid var(--line); color:var(--accent); font-size:18px; width:44px; height:44px; border-radius:12px; cursor:pointer; z-index:2000; box-shadow:0 4px 14px rgba(0,0,0,.35); }
+  .nav-overlay{ position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:1998; opacity:0; pointer-events:none; transition:opacity .28s ease; }
+  .nav-overlay.open{ opacity:1; pointer-events:auto; }
+  .nav-drawer{ position:fixed; top:0; right:0; height:100vh; width:min(260px,78vw); background:var(--panel); border-inline-start:1px solid var(--line); z-index:1999; transform:translateX(100%); transition:transform .28s ease; padding:70px 18px 20px; box-shadow:-8px 0 24px rgba(0,0,0,.4); display:flex; flex-direction:column; gap:6px; }
+  .nav-drawer.open{ transform:translateX(0); }
+  .nav-drawer a{ color:var(--text); text-decoration:none; font-size:14px; padding:12px 14px; border-radius:10px; }
+  .nav-drawer a:hover{ background:var(--panel-2); }
+
+  .brand-footer{ text-align:center; margin-top:14px; font-size:11px; color:var(--muted); }
+  .brand-footer .dc{
+    font-weight:800;
+    background: linear-gradient(90deg, #8a6a1f, #E5C158, #FFF6DA, #D4AF37, #8a6a1f);
+    background-size: 300% auto;
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+    animation: dc-shine 6s linear infinite;
+  }
+  @keyframes dc-shine{
+    0%{ background-position: 0% 50%; }
+    100%{ background-position: 300% 50%; }
+  }
+  @media (max-width:600px){
+    .items-table{ min-width:0; }
+    .items-table thead{ display:none; }
+    .items-table, .items-table tbody{ display:block; width:100%; }
+    .items-table .item-row{
+      display:flex; flex-wrap:wrap; gap:8px;
+      padding:10px 0; border-bottom:1px solid var(--line);
+    }
+    .items-table .item-row td{ display:block; padding:0; }
+    .items-table .item-row td:first-child{ flex:1 1 100%; }
+    .items-table .item-row td[data-label]{ flex:1 1 90px; }
+    .items-table .item-row td[data-label]::before{
+      content: attr(data-label); display:block; font-size:10.5px; color:var(--muted); margin-bottom:3px;
+    }
+    .items-table .item-row .col-x{ flex:0 0 auto; align-self:flex-end; }
+  }
+</style>
+
+
+</head>
+<body>
+  <button class="hamburger-btn" onclick="toggleNavMenu()">☰</button>
+  <button class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()">☀️</button>
+  <div class="nav-overlay" id="navOverlay" onclick="toggleNavMenu()"></div>
+  <div class="nav-drawer" id="navDrawer">
+    <a href="/dashboard">🏠 داشبورد</a>
+    <a href="/products">📦 محصولات و انبار</a>
+    <a href="/invoice">🧾 فاکتور جدید</a>
+    <a href="/invoices">📋 فاکتورها</a>
+    <a href="/customers">👥 مشتریان</a>
+    <a href="/ig">📸 اینستاگرام</a>
+    <a href="/reports">📊 گزارش‌ها</a>
+    <a href="/settings">⚙️ تنظیمات</a>
+  </div>
+
+  <div class="topbar">
+    <h1>🧾 فاکتور <span class="accent">جدید</span></h1>
+  </div>
+
+  <!-- مشتری -->
+  <div class="panel" id="customerPanel">
+    <h2><span class="n">1</span> مشتری</h2>
+    <input type="text" id="customerSearch" placeholder="نام یا شماره مشتری را تایپ کن...">
+    <div class="customer-results" id="customerResults"></div>
+    <div class="customer-selected" id="customerSelected" style="margin-top:8px;">
+      <span id="customerSelectedName"></span>
+      <button type="button" class="row-x-btn" onclick="clearCustomer()">✕</button>
+    </div>
+    <div class="btnrow">
+      <button type="button" class="btn btn-ghost" onclick="toggleQuickAdd()">+ مشتری جدید</button>
+    </div>
+    <div class="quick-add" id="quickAdd">
+      <input type="text" id="qaName" placeholder="نام مشتری">
+      <input type="text" id="qaPhone" placeholder="تلفن (اختیاری)">
+      <button type="button" class="btn btn-primary" onclick="createCustomer()">ثبت و انتخاب</button>
+    </div>
+  </div>
+
+  <!-- اقلام -->
+  <div class="panel">
+    <h2><span class="n">2</span> اقلام کالا</h2>
+    <div class="items-scroll">
+    <table class="items-table">
+      <thead><tr><th>نام کالا</th><th class="col-qty">تعداد</th><th class="col-price">قیمت واحد</th><th class="col-total">جمع</th><th class="col-x"></th></tr></thead>
+      <tbody id="itemsTbody"></tbody>
+    </table>
+    </div>
+    <div class="btnrow"><button type="button" class="btn btn-ghost" onclick="addItemRow()">➕ ردیف جدید</button></div>
+    <datalist id="productList"></datalist>
+  </div>
+
+  <!-- ارسال و تخفیف -->
+  <div class="panel">
+    <h2><span class="n">3</span> ارسال و تخفیف</h2>
+    <table>
+      <tr>
+        <td style="width:33%;">هزینه ارسال<br><input type="number" id="shippingCost" min="0" value="0" oninput="recalc()"></td>
+        <td style="width:33%;">نوع تخفیف<br>
+          <select id="discountType" onchange="recalc()">
+            <option value="">بدون تخفیف</option>
+            <option value="amount">مبلغ ثابت</option>
+            <option value="percent">درصدی</option>
+          </select>
+        </td>
+        <td style="width:33%;">مقدار تخفیف<br><input type="number" id="discountValue" min="0" value="0" oninput="recalc()"></td>
+      </tr>
+    </table>
+    <div class="totals-box">
+      <div class="totals-row"><span>جمع جزء:</span><span id="tSubtotal">0</span></div>
+      <div class="totals-row"><span>هزینه ارسال:</span><span id="tShipping">0</span></div>
+      <div class="totals-row"><span>تخفیف:</span><span id="tDiscount">0</span></div>
+      <div class="totals-row final"><span>مبلغ نهایی:</span><span id="tTotal">0</span></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <button type="button" class="btn btn-primary" id="submitBtn" style="width:100%;padding:12px;" onclick="submitInvoice()">✅ ثبت فاکتور</button>
+    <div class="msg" id="formMsg"></div>
+
+    <div class="success-box" id="successBox">
+      <div class="tick">✅</div>
+      <div>فاکتور با موفقیت ثبت شد</div>
+      <div class="num" id="successNumber"></div>
+      <div class="btnrow" style="justify-content:center;">
+        <a id="pdfLink" class="btn btn-primary" style="text-decoration:none;" href="#" target="_blank">📄 دانلود PDF</a>
+        <button type="button" class="btn btn-ghost" onclick="resetForm()">🧾 فاکتور جدید</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="brand-footer">قدرت گرفته از <span class="dc">DC</span></div>
+
+<script>
+function showToast(text, type){
+  var el = document.getElementById('dcToast');
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'dcToast';
+    document.body.appendChild(el);
+  }
+  el.textContent = text;
+  el.className = 'dc-toast show' + (type ? ' ' + type : '');
+  clearTimeout(el._t);
+  el._t = setTimeout(function(){ el.classList.remove('show'); }, 3000);
+}
+function haptic(style){
+  try{
+    var tg = window.Telegram && window.Telegram.WebApp;
+    if(tg && tg.HapticFeedback){
+      if(style === 'success' || style === 'error' || style === 'warning'){
+        tg.HapticFeedback.notificationOccurred(style);
+      } else {
+        tg.HapticFeedback.impactOccurred(style || 'light');
+      }
+    }
+  }catch(e){}
+}
+function toggleNavMenu(){
+  haptic('light');
+  document.getElementById('navDrawer').classList.toggle('open');
+  document.getElementById('navOverlay').classList.toggle('open');
+}
+
+function toggleTheme(){
+  haptic('light');
+  var current = document.documentElement.getAttribute('data-theme') || 'dark';
+  var next = current === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('dc_theme', next);
+  var btn = document.getElementById('themeToggleBtn');
+  if (btn) btn.textContent = next === 'dark' ? '☀️' : '🌙';
+}
+(function(){
+  var t = document.documentElement.getAttribute('data-theme') || 'dark';
+  var btn = document.getElementById('themeToggleBtn');
+  if (btn) btn.textContent = t === 'dark' ? '☀️' : '🌙';
+})();
+
+let allProducts = [];
+let selectedCustomer = null;
+let searchDebounce = null;
+
+// ---------- Products (for autocomplete) ----------
+async function loadProducts(){
+  const res = await fetch('/api/products');
+  const data = await res.json();
+  allProducts = data.products || [];
+  const dl = document.getElementById('productList');
+  dl.innerHTML = allProducts.map(p => `<option value="${escapeHtml(p.name)}">`).join('');
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ---------- Customer search ----------
+document.getElementById('customerSearch').addEventListener('input', (e) => {
+  clearTimeout(searchDebounce);
+  const q = e.target.value.trim();
+  const box = document.getElementById('customerResults');
+  if (!q){ box.classList.remove('show'); return; }
+  searchDebounce = setTimeout(async () => {
+    const res = await fetch('/api/customers?q=' + encodeURIComponent(q));
+    const data = await res.json();
+    const customers = data.customers || [];
+    box.innerHTML = customers.length
+      ? customers.map(c => `<div class="customer-result-item" onclick='selectCustomer(${JSON.stringify(c)})'>${escapeHtml(c.full_name)} <span class="phone">${escapeHtml(c.phone)}</span></div>`).join('')
+      : '<div class="customer-result-item" style="color:#6b7280;">موردی پیدا نشد</div>';
+    box.classList.add('show');
+  }, 300);
+});
+
+function selectCustomer(c){
+  selectedCustomer = c;
+  document.getElementById('customerSearch').value = '';
+  document.getElementById('customerResults').classList.remove('show');
+  document.getElementById('customerSelectedName').textContent = `👤 ${c.full_name} — ${c.phone}`;
+  document.getElementById('customerSelected').classList.add('show');
+  document.getElementById('quickAdd').classList.remove('show');
+}
+
+function clearCustomer(){
+  selectedCustomer = null;
+  document.getElementById('customerSelected').classList.remove('show');
+}
+
+function toggleQuickAdd(){
+  document.getElementById('quickAdd').classList.toggle('show');
+}
+
+async function createCustomer(){
+  const name = document.getElementById('qaName').value.trim();
+  const phone = document.getElementById('qaPhone').value.trim();
+  if (!name){ alert('نام مشتری را وارد کن.'); return; }
+  try{
+    const res = await fetch('/api/customers', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ full_name: name, phone })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok){ alert('❌ ' + (data.error || 'خطا در ثبت مشتری')); return; }
+    document.getElementById('qaName').value = '';
+    document.getElementById('qaPhone').value = '';
+    selectCustomer(data.customer);
+  } catch(e){ alert('❌ ارتباط با سرور برقرار نشد.'); }
+}
+
+// ---------- Item rows ----------
+function addItemRow(){
+  const tbody = document.getElementById('itemsTbody');
+  const tr = document.createElement('tr');
+  tr.className = 'item-row';
+  tr.innerHTML = `
+    <td><input type="text" class="i-name" list="productList" placeholder="نام کالا" oninput="onItemNameChange(this)"></td>
+    <td class="col-qty" data-label="تعداد"><input type="number" class="i-qty" min="1" value="1" oninput="recalc()"></td>
+    <td class="col-price" data-label="قیمت واحد"><input type="number" class="i-price" min="0" value="0" oninput="recalc()"></td>
+    <td class="col-total" data-label="جمع"><div class="row-total i-line-total">0</div></td>
+    <td class="col-x"><button type="button" class="row-x-btn" onclick="this.closest('tr').remove(); recalc();">✕</button></td>
+  `;
+  tbody.appendChild(tr);
+}
+
+function onItemNameChange(input){
+  const name = input.value.trim();
+  const row = input.closest('tr');
+  const product = allProducts.find(p => p.name === name);
+  if (product){
+    row.querySelector('.i-price').value = product.unit_price;
+    row.dataset.productId = product.id;
+  } else {
+    delete row.dataset.productId;
+  }
+  recalc();
+}
+
+function recalc(){
+  let subtotal = 0;
+  document.querySelectorAll('.item-row').forEach(row => {
+    const qty = Number(row.querySelector('.i-qty').value) || 0;
+    const price = Number(row.querySelector('.i-price').value) || 0;
+    const lineTotal = qty * price;
+    row.querySelector('.i-line-total').textContent = lineTotal.toLocaleString('en-US');
+    subtotal += lineTotal;
+  });
+
+  const shipping = Number(document.getElementById('shippingCost').value) || 0;
+  const discountType = document.getElementById('discountType').value;
+  const discountValue = Number(document.getElementById('discountValue').value) || 0;
+  document.getElementById('discountValue').disabled = !discountType;
+
+  let discountAmount = 0;
+  if (discountType === 'amount') discountAmount = discountValue;
+  else if (discountType === 'percent') discountAmount = subtotal * (discountValue / 100);
+
+  const total = Math.max(subtotal + shipping - discountAmount, 0);
+
+  document.getElementById('tSubtotal').textContent = subtotal.toLocaleString('en-US') + ' تومان';
+  document.getElementById('tShipping').textContent = shipping.toLocaleString('en-US') + ' تومان';
+  document.getElementById('tDiscount').textContent = discountAmount.toLocaleString('en-US') + ' تومان';
+  document.getElementById('tTotal').textContent = total.toLocaleString('en-US') + ' تومان';
+}
+
+// ---------- Submit ----------
+async function submitInvoice(){
+  const msg = document.getElementById('formMsg');
+  msg.className = 'msg'; msg.textContent = '';
+
+  if (!selectedCustomer){
+    msg.className = 'msg err'; msg.textContent = 'اول یک مشتری انتخاب کن.'; return;
+  }
+
+  const items = [];
+  let invalid = false;
+  document.querySelectorAll('.item-row').forEach(row => {
+    const name = row.querySelector('.i-name').value.trim();
+    const qty = row.querySelector('.i-qty').value;
+    const price = row.querySelector('.i-price').value;
+    if (!name) return;
+    if (!qty || Number(qty) <= 0 || price === ''){ invalid = true; return; }
+    items.push({ product_id: row.dataset.productId ? Number(row.dataset.productId) : null, product_name: name, quantity: qty, unit_price: price });
+  });
+
+  if (invalid){ msg.className = 'msg err'; msg.textContent = 'همه‌ی ردیف‌های پر باید تعداد و قیمت معتبر داشته باشن.'; return; }
+  if (items.length === 0){ msg.className = 'msg err'; msg.textContent = 'حداقل یک قلم کالا اضافه کن.'; return; }
+
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true; btn.textContent = 'در حال ثبت...';
+
+  try{
+    const res = await fetch('/api/invoices', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        customer_id: selectedCustomer.id,
+        items,
+        shipping_cost: document.getElementById('shippingCost').value,
+        discount_type: document.getElementById('discountType').value || null,
+        discount_value: document.getElementById('discountValue').value,
+      })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok){
+      msg.className = 'msg err'; msg.textContent = '❌ ' + (data.error || 'خطا در ثبت فاکتور');
+      showToast(msg.textContent, 'err'); haptic('error');
+      return;
+    }
+    document.getElementById('successNumber').textContent = data.invoice_number;
+    document.getElementById('pdfLink').href = `/api/invoices/${data.invoice_id}/pdf`;
+    document.getElementById('successBox').classList.add('show');
+    btn.style.display = 'none';
+    showToast('✅ فاکتور با موفقیت ثبت شد.', 'ok'); haptic('success');
+  } catch(e){
+    msg.className = 'msg err'; msg.textContent = '❌ ارتباط با سرور برقرار نشد.';
+    showToast(msg.textContent, 'err'); haptic('error');
+  } finally {
+    btn.disabled = false; btn.textContent = '✅ ثبت فاکتور';
+  }
+}
+
+function resetForm(){
+  clearCustomer();
+  document.getElementById('itemsTbody').innerHTML = '';
+  addItemRow();
+  document.getElementById('shippingCost').value = 0;
+  document.getElementById('discountType').value = '';
+  document.getElementById('discountValue').value = 0;
+  document.getElementById('formMsg').className = 'msg';
+  document.getElementById('successBox').classList.remove('show');
+  document.getElementById('submitBtn').style.display = 'block';
+  recalc();
+}
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#customerPanel')) {
+    document.getElementById('customerResults').classList.remove('show');
+  }
+});
+
+loadProducts();
+addItemRow();
+</script>
+</body>
+</html>
+
